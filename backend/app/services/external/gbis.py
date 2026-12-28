@@ -7,6 +7,9 @@ from app.services.gbis_quota import check_quota
 ARRIVAL_URL = "https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2"
 LOCATION_URL = "https://apis.data.go.kr/6410000/buslocationservice/v2/getBusLocationListv2"
 
+# 좌석 수를 세는 노선 유형: 직행좌석, 좌석, 광역급행, 경기순환, 농어촌 직행좌석, 농어촌 좌석
+_SEAT_ROUTE_TYPES = {"11", "12", "14", "16", "21", "22"}
+
 
 def _common_params(**extra) -> dict:
     return {"serviceKey": settings.DATA_GO_KR_SERVICE_KEY, "format": "json", **extra}
@@ -23,12 +26,16 @@ def _as_list(body: dict, key: str) -> list[dict]:
     return items
 
 
-def _seat_count(value) -> int:
+def _seat_count(value, route_type) -> int:
     """remainSeatCnt 파싱. 누락/비정상은 -1(정보 없음).
+
+    일반 시내버스는 좌석을 세지 않는데도 GBIS 가 늘 0 을 보내므로 좌석형 노선의 값만 쓴다.
 
     `int(x or -1)` 방식은 0석(만차)을 falsy 로 취급해 -1 로 뭉갠다 — 광역버스
     잔여좌석 표시에서 "만차"와 "정보 없음"은 정반대의 말이므로 0을 보존한다.
     """
+    if str(route_type) not in _SEAT_ROUTE_TYPES:
+        return -1
     try:
         return int(value)
     except (TypeError, ValueError):
@@ -70,8 +77,8 @@ def parse_arrivals(body: dict, station_id: str) -> list[dict]:
             "predict_time_sec2": int(item.get("predictTimeSec2", 0) or 0),
             "location_no1": int(item.get("locationNo1", 0) or 0),
             "location_no2": int(item.get("locationNo2", 0) or 0),
-            "remain_seat1": _seat_count(item.get("remainSeatCnt1")),
-            "remain_seat2": _seat_count(item.get("remainSeatCnt2")),
+            "remain_seat1": _seat_count(item.get("remainSeatCnt1"), item.get("routeTypeCd")),
+            "remain_seat2": _seat_count(item.get("remainSeatCnt2"), item.get("routeTypeCd")),
             "low_plate1": item.get("lowPlate1", 0) == 1 or item.get("lowPlate1", "0") == "1",
             "plate_no1": item.get("plateNo1", ""),
             "plate_no2": item.get("plateNo2", ""),

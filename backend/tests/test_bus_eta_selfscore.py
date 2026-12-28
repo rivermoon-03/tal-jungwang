@@ -161,6 +161,7 @@ async def test_fetch_arrivals_parses_remain_seat_1_and_2():
                 "busArrivalList": [
                     {
                         "routeId": 1234,
+                        "routeTypeCd": 11,
                         "predictTimeSec1": 300,
                         "remainSeatCnt1": 0,
                         "remainSeatCnt2": 17,
@@ -194,7 +195,15 @@ async def test_fetch_arrivals_parses_remain_seat_1_and_2():
 def test_seat_count_preserves_zero_and_defaults_missing(value, expected):
     from app.services.external.gbis import _seat_count
 
-    assert _seat_count(value) == expected
+    assert _seat_count(value, 11) == expected
+
+
+@pytest.mark.parametrize("route_type", [13, "13", 30, None])
+def test_seat_count_ignores_routes_that_do_not_count_seats(route_type):
+    """일반 시내버스와 마을버스의 0 은 만석이 아니다."""
+    from app.services.external.gbis import _seat_count
+
+    assert _seat_count(0, route_type) == -1
 
 
 # ── 2. 수집기 캐시 슬롯 — remain_seat/location_no ────────────────────────
