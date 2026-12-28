@@ -9,7 +9,7 @@ import { BackBar, PageBody, Section, TabBar } from '../kit/layout'
 import { Facts, NextPair } from './Facts'
 import TimeGrid from './TimeGrid'
 import { upcoming } from './board'
-import { nowMinutes } from './format'
+import { DEPARTING_LABEL, nowMinutes } from './format'
 import { SUBWAY_LINES, SUBWAY_STATIONS, findDir } from './subwayConfig'
 
 const DAYS = [
@@ -31,7 +31,7 @@ export default function SubwayPage({ dirKey }) {
   const trains = today.data?.[dir.key] ?? []
   const destOf = new Map(trains.map((t) => [t.depart_at, t.destination]))
   const left = upcoming(trains.map((t) => t.depart_at), nowMinutes(), Infinity)
-  const pair = (t) => t && { main: t.wait === 0 ? '곧 출발' : `${t.wait}분`, sub: `${t.time} 출발, ${destOf.get(t.time)}행`, soon: t.wait < 4 }
+  const pair = (t) => t && { main: t.wait === 0 ? DEPARTING_LABEL : `${t.wait}분`, sub: `${t.time} 출발, ${destOf.get(t.time)}행`, soon: t.wait < 4 }
 
   const list = data?.[dir.key] ?? []
   const dests = [...new Set(list.map((t) => t.destination))]

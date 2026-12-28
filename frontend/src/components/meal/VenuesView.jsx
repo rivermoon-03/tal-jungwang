@@ -1,65 +1,61 @@
 import { useState } from 'react'
-import { Coffee, CookingPot, EggFried, Hamburger, MapPin, Pizza, Soup, Store, Utensils } from 'lucide-react'
+import { ChevronRight, MapPin } from 'lucide-react'
 import { useNow } from '../../hooks/useNow'
+import { useSubwayDay } from '../../hooks/useTransit'
 import { linkProps } from '../../lib/nav'
 import Segmented from '../kit/Segmented'
-import { Card, Pill, SectionLabel } from '../kit/bits'
-import { openCount, pillKindOf, venuesByCategory } from './venueList'
-
-const CATEGORY_ICON = { 한식: Soup, 분식: EggFried, 중식: CookingPot, 양식: Pizza, 패스트푸드: Hamburger, 카페: Coffee, 편의점: Store }
-
-// 매점(TUK STORE, 스터디매점)은 카페로 분류돼 있어 id 로 따로 고른다.
-function iconOf(venue) {
-  return venue.id.includes('store') ? Store : (CATEGORY_ICON[venue.category] ?? Utensils)
-}
+import { Empty, Section } from '../kit/layout'
+import { SEASON_LABEL, seasonOf, venuesByPlace } from './venueList'
 
 const VIEWS = [
-  { value: 'open', label: '지금 열린 곳' },
+  { value: 'open', label: '영업 중' },
   { value: 'all', label: '전체' },
 ]
 
-/** 교내 매장. 카테고리별 한 줄씩, 상태 칩이 오른쪽에 온다. */
+/** 교내 식당과 매점. 건물과 층으로 묶어 어디로 가야 하는지부터 보여준다. */
 export default function VenuesView() {
-  const now = useNow(60_000)
+  const now = new Date(useNow(60_000))
   const [view, setView] = useState('open')
-  const groups = venuesByCategory(new Date(now), view === 'open')
-  const count = openCount(groups)
-
+  // 공휴일인지는 서버 달력만 안다. 시간표 응답이 함께 알려준다.
+  const { data } = useSubwayDay()
+  const groups = venuesByPlace(now, { onlyOpen: view === 'open', isHoliday: Boolean(data?.is_holiday) })
+  const count = groups.reduce((n, g) => n + g.rows.filter((r) => r.state.open).length, 0)
   return (
-    <div className="mx-auto w-full max-w-[560px] px-4 pb-8 pt-3">
-      <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
-      {view === 'open' && <p className="px-1 pt-3 text-f15 font-bold text-ink-2">영업 중 {count}곳</p>}
-      {groups.length === 0 && <p className="px-1 py-8 text-f16 text-ink-2">지금 열린 곳이 없어요</p>}
-      {groups.map((g) => (
-        <section key={g.key} aria-label={g.label}>
-          <SectionLabel>{g.label}</SectionLabel>
-          <Card as="ul" className="divide-y divide-line-soft">
-            {g.rows.map(({ venue, state }) => {
-              const Icon = iconOf(venue)
-              return (
-              <li key={venue.id}>
-                <a {...linkProps(`/cafeteria/${encodeURIComponent(venue.id)}`)} className="flex items-center gap-3 px-4 py-3.5 active:bg-surface-2">
-                  <span className="grid size-10 flex-none place-items-center rounded-xl bg-surface-2 text-ink-2" aria-hidden="true">
-                    <Icon size={20} strokeWidth={1.8} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-f17 font-extrabold text-ink">{venue.name}</p>
-                    <p className="flex items-center gap-1 truncate text-f13 text-mute">
-                      <MapPin size={13} aria-hidden="true" />
-                      {venue.location}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <Pill kind={pillKindOf(state.status)}>{state.primaryLabel}</Pill>
-                    {state.subLabel && <span className="whitespace-nowrap text-f14 font-bold text-ink">{state.subLabel}</span>}
-                  </div>
-                </a>
-              </li>
-              )
-            })}
-          </Card>
-        </section>
-      ))}
+    <div className="pb-6 md:mx-auto md:max-w-[1240px] md:p-5">
+      <div className="bg-surface px-4 py-3 md:rounded-lg">
+        <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
+        <p className="pt-2.5 text-f14 text-ink-2">
+          지금 <b className="font-extrabold text-ink">{count}곳</b>이 열려 있어요. {SEASON_LABEL[seasonOf(now)]} 영업시간이에요
+        </p>
+      </div>
+      {groups.length === 0 && <Empty>지금 열린 곳이 없어요</Empty>}
+      <div className="mt-2 flex flex-col gap-2 md:mt-4 md:block md:columns-2 md:gap-4">
+        {groups.map((g) => (
+          <Section key={g.key} className="md:mb-4 md:break-inside-avoid">
+            <h2 className="flex items-center gap-2 border-b border-line bg-accent-bg px-4 py-3 text-f18 font-extrabold text-ink">
+              <MapPin size={19} className="flex-none text-accent-ink" aria-hidden="true" />
+              {g.building} <span className="text-accent-ink">{g.floor}</span>
+            </h2>
+            <ul>
+              {g.rows.map(({ venue, state, hours }) => (
+                <li key={venue.id} className="border-t border-line-soft first:border-t-0">
+                  <a {...linkProps(`/cafeteria/${venue.id}`)} className="flex min-h-[62px] items-center gap-2 px-4 py-2.5 active:bg-surface-2 md:hover:bg-surface-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-f16 font-extrabold text-ink">{venue.name}</span>
+                      <span className="block truncate text-f14 text-mute">{venue.room && <span className="mr-1.5 font-extrabold text-ink-2">{venue.room}</span>}{venue.menu?.slice(0, 3).join(', ') ?? venue.catLabel ?? venue.category}</span>
+                    </span>
+                    <span className="flex-none text-right tabular-nums">
+                      <b className={`block text-f15 font-extrabold ${state.open ? (state.soon ? 'text-imminent' : 'text-accent-ink') : 'text-mute'}`}>{state.label}</b>
+                      {hours && hours !== '24시간' && !hours.includes(',') && <span className="block text-f13 text-mute">{hours}</span>}
+                    </span>
+                    <ChevronRight size={16} className="flex-none text-mute-2" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ))}
+      </div>
     </div>
   )
 }

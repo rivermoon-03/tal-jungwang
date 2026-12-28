@@ -6,15 +6,15 @@ const { stub } = vi.hoisted(() => ({
 }))
 vi.mock('./components/home/HomePage', () => stub('home'))
 vi.mock('./components/transit/TransitPage', () => stub('transit'))
-vi.mock('./components/transit/BusRoutePage', () => stub('bus-route'))
-vi.mock('./components/transit/TimetablePages', () => ({
-  SubwayTimetablePage: (p) => <div data-testid="subway-tt" data-props={JSON.stringify(p)} />,
-  ShuttleTimetablePage: (p) => <div data-testid="shuttle-tt" data-props={JSON.stringify(p)} />,
-}))
+vi.mock('./components/transit/StopPage', () => stub('stop'))
+vi.mock('./components/transit/RoutePage', () => stub('route'))
+vi.mock('./components/transit/ShuttlePage', () => stub('shuttle'))
+vi.mock('./components/transit/SubwayPage', () => stub('subway'))
+vi.mock('./components/transit/RoadPage', () => stub('road'))
 vi.mock('./components/meal/SchoolFoodPage', () => stub('meal'))
 vi.mock('./components/meal/MealVenuePage', () => stub('venue'))
-vi.mock('./pages/MorePage', () => stub('more'))
-vi.mock('./pages/NoticesTabPage', () => stub('notices'))
+vi.mock('./components/more/MorePage', () => stub('more'))
+vi.mock('./components/notices/NoticesPage', () => stub('notices'))
 vi.mock('./pages/PrivacyPage', () => stub('privacy'))
 vi.mock('./components/layout/PWAInstallBanner', () => ({ default: () => null }))
 vi.mock('./components/shell/AppShell', () => ({ default: ({ children }) => <div>{children}</div> }))
@@ -36,6 +36,7 @@ describe('App 라우팅', () => {
     ['/cafeteria', 'meal'],
     ['/more', 'more'],
     ['/more/settings', 'more'],
+    ['/transit/road', 'road'],
     ['/notices', 'notices'],
     ['/privacy', 'privacy'],
   ])('%s → %s', async (path, id) => {
@@ -43,14 +44,24 @@ describe('App 라우팅', () => {
     expect(await screen.findByTestId(id)).toBeInTheDocument()
   })
 
-  it('버스 노선 상세에 노선, 정류장, 보기를 넘긴다', async () => {
-    open(`/transit/bus/${encodeURIComponent('시흥33')}?stop=224000639&view=history`)
-    expect(await props('bus-route')).toEqual({ route: '시흥33', stop: '224000639', view: 'history', category: null })
+  it('노선 화면에 노선, 정류장, 순번을 넘긴다', async () => {
+    open(`/transit/bus/${encodeURIComponent('시흥33')}?stop=25701&seq=26`)
+    expect(await props('route')).toEqual({ routeNo: '시흥33', stopId: '25701', seq: 26 })
   })
 
-  it('시간표 화면에 방면 키와 방향을 넘긴다', async () => {
+  it('예전 주소의 GBIS 정류장 id 를 정류소 번호로 바꾼다', async () => {
+    open('/transit/bus/5602?stop=224000567&view=history')
+    expect(await props('route')).toEqual({ routeNo: '5602', stopId: '25174', seq: null })
+  })
+
+  it('예전 시간표 주소도 같은 화면을 연다', async () => {
     open('/transit/subway/timetable?key=line4_up')
-    expect(await props('subway-tt')).toEqual({ dirKey: 'line4_up' })
+    expect(await props('subway')).toEqual({ dirKey: 'line4_up' })
+  })
+
+  it('예전 셔틀 시간표 주소의 방향을 그대로 쓴다', async () => {
+    open('/transit/shuttle/timetable?dir=0')
+    expect(await props('shuttle')).toEqual({ dir: 0 })
   })
 
   it('식당 상세에 디코딩한 id 를 넘긴다', async () => {

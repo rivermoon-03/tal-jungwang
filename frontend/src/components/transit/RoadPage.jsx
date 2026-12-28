@@ -57,7 +57,7 @@ export default function RoadPage({ dir }) {
                 )}
               </>
             ) : (
-              <Empty>{error ? '교통 정보를 불러오지 못했어요' : '교통 정보를 불러오는 중이에요'}</Empty>
+              <Empty>{error ? '교통 정보를 불러오지 못했어요' : data ? '지금은 교통 정보가 없어요' : '교통 정보를 불러오는 중이에요'}</Empty>
             )}
           </Section>
           <Section title="이 길로 다니는 버스와 셔틀">

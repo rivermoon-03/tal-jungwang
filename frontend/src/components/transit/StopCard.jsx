@@ -11,7 +11,7 @@ import { linkProps } from '../../lib/nav'
 import { tjLineColor } from '../common/lineColor'
 import { Skeleton } from '../kit/bits'
 import { buildBoard, upcoming } from './board'
-import { nowMinutes } from './format'
+import { DEPARTING_LABEL, nowMinutes } from './format'
 import { routeHref, routeKind } from './routeInfo'
 import { SHUTTLE_DIRECTIONS, currentPeriod, entriesOf } from './shuttleCalendar'
 import { SUBWAY_LINES } from './subwayConfig'
@@ -187,7 +187,7 @@ function SubwayRows({ stop }) {
               {list.length === 0 && <b className="text-f16 text-mute">운행 종료</b>}
               {list.map((t, i) => (
                 <span key={t.time} className="flex items-baseline gap-2 tabular-nums">
-                  <b className={i === 0 ? `text-f17 font-extrabold ${t.wait < 4 ? 'text-imminent' : 'text-ink'}` : 'text-f15 font-normal text-ink-2'}>{t.wait === 0 ? '곧 출발' : `${t.wait}분`}</b>
+                  <b className={i === 0 ? `text-f17 font-extrabold ${t.wait < 4 ? 'text-imminent' : 'text-ink'}` : 'text-f15 font-normal text-ink-2'}>{t.wait === 0 ? DEPARTING_LABEL : `${t.wait}분`}</b>
                   <span className="text-f13 text-mute">{t.time}</span>
                 </span>
               ))}

@@ -18,7 +18,7 @@ const TABS = [
  * 모바일은 아래 탭, PC 는 위 탭이다.
  * html, body, #root 가 overflow: hidden 이라 스크롤은 main 이 맡는다. 화면을 옮기면 main 을 맨 위로 돌린다.
  */
-export default function AppShell({ children }) {
+export default function AppShell({ banner, children }) {
   const isDesktop = useIsDesktop()
   const { pathname } = useLocation()
   const mainRef = useRef(null)
@@ -58,7 +58,9 @@ export default function AppShell({ children }) {
           </div>
         </div>
       </header>
-      <main ref={mainRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      {banner}
+      {/* 지도가 있는 화면은 absolute inset-0 으로 남은 높이를 그대로 채운다. */}
+      <main ref={mainRef} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {children}
       </main>
       {!isDesktop && (

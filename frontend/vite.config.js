@@ -21,7 +21,8 @@ function swPrecache() {
       outDir = c.build.outDir
     },
     generateBundle(_, bundle) {
-      assets = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f)).map((f) => `/${f}`).sort()
+      // 지도 라이브러리는 커서 설치할 때 미리 받지 않는다.
+      assets = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f) && !/vendor-map|maplibre/.test(f)).map((f) => `/${f}`).sort()
     },
     closeBundle() {
       const file = join(outDir, 'sw.js')
@@ -60,6 +61,10 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            // 지도는 지도 화면을 열 때만 받는다.
+            if (/node_modules\/(@maplibre|maplibre-gl|@mapbox|earcut|gl-matrix|kdbush|murmurhash-js|pbf|potpack|quickselect|supercluster|tinyqueue)/.test(id)) {
+              return 'vendor-map'
+            }
             if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) {
               return 'vendor-react'
             }

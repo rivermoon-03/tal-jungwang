@@ -1,6 +1,14 @@
 // 노선의 종류. 색은 common/lineColor.js 가 정한다.
 const EXPRESS = new Set(['3400', '3401', '5200', '6502'])
 
+/** 출발 시간표가 있는 노선의 기점. [가는 길, 오는 길] */
+export const ORIGIN = {
+  3400: ['시흥터미널', '강남역'],
+  3401: ['이마트', '석수역'],
+  5602: ['이마트 25174', '구로디지털단지역'],
+  6502: ['이마트', '사당역'],
+}
+
 export const routeKind = (routeNo) => (EXPRESS.has(routeNo) ? '직행' : '일반')
 
 export const routeHref = (routeNo, stopId, seq) => {

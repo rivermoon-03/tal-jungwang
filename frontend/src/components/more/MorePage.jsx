@@ -1,165 +1,111 @@
-/**
- * MorePage — 더보기 탭.
- *
- * 공지(학사공지·앱 공지)가 공지 탭으로 나가면서 이 탭이 받는 질문은 하나로
- * 좁아졌다: "앱을 어떻게 쓰지". 그래서 세그먼트 탭 없이 진입 목록만 그린다 —
- * 예전에는 "앱 공지" 탭 안에 설정이 숨어 있어 라벨과 내용이 어긋났다.
- *
- * 항목이 설정/정보/정책 세 그룹으로 흩어져 있는데도 예전엔 구분 없이 한 줄로
- * 쭉 나열됐다(개인정보처리방침은 그마저도 목록 밖 텍스트 링크로 따로 떨어져
- * 있었다) — SettingsPage.jsx의 SectionLabel/그룹 패턴을 그대로 가져와 셋으로
- * 나누고, 개인정보처리방침도 같은 행 스타일(아이콘 + 설명 + 44px 이상 높이)로
- * 목록 안에 넣는다.
- *
- * Sub-pages: settings, help, app-info. (/more/settings, /more/help, /more/app-info)
- */
-/* global __BUILD_DATE__ -- vite.config.js의 define으로 빌드 시점에 주입된다 */
+/* global __BUILD_DATE__ -- vite.config.js 의 define 으로 빌드할 때 넣는다 */
 import { useState } from 'react'
-import { Bus, ChevronRight, Info, Megaphone, Settings as SettingsIcon, HelpCircle, ShieldCheck } from 'lucide-react'
-import PageHeader from '../layout/PageHeader'
-import AppInfoPage from './AppInfoPage'
-import SettingsPage from './SettingsPage'
+import { ChevronDown, Star } from 'lucide-react'
+import useAppStore from '../../stores/useAppStore'
+import { useNotices } from '../../hooks/useMore'
+import { arsLabel, getStop } from '../../data/stops'
+import { linkProps } from '../../lib/nav'
+import Segmented from '../kit/Segmented'
+import { Skeleton } from '../kit/bits'
+import { BackBar, Column, Empty, LinkRow, PageBody, Section } from '../kit/layout'
 import HelpPage from './HelpPage'
-import MorePCLayout from './MorePCLayout'
-import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '개발'
-
-const SUB_PAGE_TO_NAV = { settings: 'settings', 'app-info': 'app-info', help: 'help' }
-const SUB_PAGE_PATHS = {
-  'app-info': '/more/app-info',
-  settings: '/more/settings',
-  help: '/more/help',
-}
-
-// id: 'privacy'는 서브페이지가 아니라 /privacy 라우트로 바로 이동한다(아래 openEntry).
-const GROUPS = [
-  {
-    label: '설정',
-    entries: [
-      { id: 'settings', Icon: SettingsIcon, title: '설정', desc: '테마, 글자 크기' },
-    ],
-  },
-  {
-    label: '정보',
-    entries: [
-      { id: 'notices', Icon: Megaphone, title: '공지', desc: '학사 공지, 앱 공지' },
-      { id: 'help', Icon: HelpCircle, title: '도움말', desc: '홈 화면 위젯 · 자주 묻는 질문' },
-      { id: 'app-info', Icon: Info, title: '앱 정보', desc: '빌드 날짜, 만든 사람' },
-    ],
-  },
-  {
-    label: '정책',
-    entries: [
-      { id: 'privacy', Icon: ShieldCheck, title: '개인정보처리방침', desc: '수집 항목 · 보관 기간 · 제3자 제공' },
-    ],
-  },
+const THEMES = [
+  { value: 'system', label: '시스템' },
+  { value: 'light', label: '라이트' },
+  { value: 'dark', label: '다크' },
 ]
+const SIZES = ['작게', '보통', '크게'].map((label, value) => ({ label, value }))
 
-function SectionLabel({ children }) {
+/** 앱 공지와 설정 */
+export default function MorePage({ pathname }) {
+  if (pathname === '/more/help') {
+    return (
+      <div>
+        <BackBar title="도움말" fallback="/more" />
+        <div className="mx-auto w-full max-w-[720px] pt-2"><HelpPage embedded /></div>
+      </div>
+    )
+  }
   return (
-    <div className="text-label font-semibold text-mute dark:text-mute uppercase tracking-widest px-1 mb-2">
-      {children}
+    <div>
+      <h1 className="sr-only">더보기</h1>
+      <PageBody columns="minmax(0,1fr) 380px">
+        <Column>
+          <AppNotices />
+          <Section title="정보">
+            <LinkRow as="a" {...linkProps('/more/help')} title="도움말" desc="홈 화면 위젯, 자주 묻는 질문" />
+            <LinkRow as="a" {...linkProps('/privacy')} title="개인정보처리방침" />
+            <p className="flex min-h-[52px] items-center justify-between border-t border-line-soft px-4 text-f15 text-ink">
+              빌드 날짜 <span className="tabular-nums text-mute">{BUILD_DATE}</span>
+            </p>
+          </Section>
+        </Column>
+        <Settings />
+      </PageBody>
     </div>
   )
 }
 
-export default function MorePage() {
-  const [subPage, setSubPage] = useState(() => {
-    if (typeof window === 'undefined') return null
-    const path = window.location.pathname
-    return Object.keys(SUB_PAGE_PATHS).find((id) => SUB_PAGE_PATHS[id] === path) ?? null
-  })
-  const isDesktop = useIsDesktop()
-
-  const closeSubPage = () => {
-    if (typeof window !== 'undefined' && Object.values(SUB_PAGE_PATHS).includes(window.location.pathname)) {
-      window.history.pushState(null, '', '/more')
-    }
-    setSubPage(null)
-  }
-  const openSubPage = (id) => {
-    if (typeof window !== 'undefined' && SUB_PAGE_PATHS[id]) {
-      window.history.pushState(null, '', SUB_PAGE_PATHS[id])
-    }
-    setSubPage(id)
-  }
-  // 개인정보처리방침은 이 컴포넌트의 서브페이지가 아니라 /privacy 라우트(안정
-  // URL, 마켓 등록용)로 이동한다 — 나머지 항목은 openSubPage로 처리.
-  const openEntry = (id) => {
-    if (id === 'privacy' || id === 'notices') {
-      if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', `/${id}`)
-        window.dispatchEvent(new PopStateEvent('popstate'))
-      }
-      return
-    }
-    openSubPage(id)
-  }
-
-  // PC(≥768px)에서는 사이드바가 네비를 담당하므로 rail 레이아웃을 쓴다.
-  if (isDesktop) return <MorePCLayout initialNav={SUB_PAGE_TO_NAV[subPage] ?? 'settings'} />
-
-  if (subPage === 'app-info') return <AppInfoPage onBack={closeSubPage} />
-  if (subPage === 'help') return <HelpPage onBack={closeSubPage} />
-  if (subPage === 'settings') {
-    return <SettingsPage onBack={closeSubPage} onOpenAppInfo={() => openSubPage('app-info')} />
-  }
-
+function AppNotices() {
+  const { data, loading } = useNotices()
+  const [open, setOpen] = useState(null)
   return (
-    <div className="flex flex-1 flex-col bg-bg dark:bg-bg animate-fade-in-up">
-      <PageHeader title="더보기" />
+    <Section title="앱 공지">
+      {loading && !data && <Skeleton className="mx-4 mb-4 h-32" />}
+      {!loading && !data?.length && <Empty>{data ? '아직 공지가 없어요' : '공지를 불러오지 못했어요'}</Empty>}
+      <ul>
+        {(data ?? []).map((n) => {
+          const on = open === n.id
+          return (
+            <li key={n.id} className="border-t border-line-soft">
+              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : n.id)} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-2 md:hover:bg-surface-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-f15 text-ink">{n.title}</span>
+                  <span className="block text-f13 tabular-nums text-mute">{n.created_at.slice(0, 10).replaceAll('-', '.')}</span>
+                </span>
+                <ChevronDown size={17} className={`flex-none text-mute transition-transform ${on ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {/* 예전 공지에는 줄바꿈이 글자 그대로 \n 으로 저장돼 있다. */}
+              {on && <p className="whitespace-pre-line px-4 pb-4 text-f15 leading-relaxed text-ink-2">{n.content.replaceAll('\\n', '\n')}</p>}
+            </li>
+          )
+        })}
+      </ul>
+    </Section>
+  )
+}
 
-      <div className="flex-1 px-4 md:pb-6 flex flex-col gap-5">
-        {GROUPS.map(({ label, entries }) => (
-          <div key={label}>
-            <SectionLabel>{label}</SectionLabel>
-            <div className="bg-white dark:bg-surface border border-line dark:border-line rounded-card overflow-hidden divide-y divide-line dark:divide-line">
-              {/* min-h-11(44px)로 터치 타깃 하한을 명시한다 — 아이콘+두 줄 텍스트로
-                  이미 넘지만, 설명이 없는 행(정책 등)도 항상 이 이상을 보장한다. */}
-              {entries.map(({ id, Icon, title, desc }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => openEntry(id)}
-                  className="pressable w-full min-h-11 flex items-center justify-between gap-3 px-[14px] py-3"
-                  aria-label={`${title} 열기`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-9 h-9 shrink-0 rounded-mini bg-surface-2 dark:bg-bg flex items-center justify-center text-accent"
-                      aria-hidden="true"
-                    >
-                      <Icon size={18} />
-                    </div>
-                    <div className="text-left min-w-0">
-                      <div className="text-body font-semibold text-ink dark:text-ink">{title}</div>
-                      {desc && (
-                        <div className="text-label font-semibold text-mute dark:text-mute mt-0.5 truncate">{desc}</div>
-                      )}
-                    </div>
-                  </div>
-                  <ChevronRight size={18} aria-hidden="true" className="text-mute dark:text-mute shrink-0" />
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {/* 항목이 넷뿐이라 화면의 40%만 채우고 나머지가 빈 채로 남았다. 항목을
-            억지로 늘리는 대신, flex-1로 남는 세로 공간을 흡수해 그 여백을 앱
-            서명 자리로 준다 — 빈 화면이 아니라 목록이 자연스럽게 끝나는
-            자리로 보이게 한다. */}
-        <div className="flex-1 flex flex-col items-center justify-end gap-1.5 pb-6 pt-8 min-h-[64px]">
-          <div
-            aria-hidden="true"
-            className="grid h-9 w-9 place-items-center rounded-badge bg-gradient-to-br from-accent to-accent-hover text-white"
-          >
-            <Bus size={16} strokeWidth={2.2} />
-          </div>
-          <p className="text-caption font-semibold text-mute dark:text-mute">탈:정왕  {BUILD_DATE} 빌드</p>
+function Settings() {
+  const theme = useAppStore((s) => s.themeMode)
+  const setTheme = useAppStore((s) => s.setThemeMode)
+  const size = useAppStore((s) => s.fontScale)
+  const setSize = useAppStore((s) => s.setFontScale)
+  const favorites = useAppStore((s) => s.favorites?.stations) ?? []
+  const toggle = useAppStore((s) => s.toggleFavoriteStation)
+  const setSelected = useAppStore((s) => s.setSelectedStop)
+  const label = 'px-4 pb-1.5 pt-3 text-f14 text-mute'
+  return (
+    <Section title="설정">
+      <h3 className={label}>화면 테마</h3>
+      <Segmented className="mx-4" label="화면 테마" options={THEMES} value={theme} onChange={setTheme} />
+      <h3 className={label}>글자 크기</h3>
+      <Segmented className="mx-4" label="글자 크기" options={SIZES} value={size} onChange={setSize} />
+      <h3 className={label}>즐겨찾는 정류장</h3>
+      {favorites.map(getStop).filter(Boolean).map((s) => (
+        <div key={s.id} className="flex items-center border-t border-line-soft pr-1.5 first-of-type:border-t-0">
+          <a {...linkProps('/')} onClickCapture={() => setSelected(s.id)} className="min-w-0 flex-1 px-4 py-2.5">
+            <span className="block text-f15 text-ink">{s.name}</span>
+            <span className="block text-f13 tabular-nums text-mute">{[arsLabel(s.id), s.toward].filter(Boolean).join('  ')}</span>
+          </a>
+          <button type="button" aria-label={`${s.name} 즐겨찾기 해제`} onClick={() => toggle(s.id)} className="grid h-11 w-11 place-items-center">
+            <Star size={20} className="fill-[#f4b63f] text-[#f4b63f]" aria-hidden="true" />
+          </button>
         </div>
-      </div>
-    </div>
+      ))}
+      {!favorites.length && <p className="px-4 pb-5 pt-1 text-f15 text-ink-2">정류장 이름 옆의 별을 누르면 여기에 모여요</p>}
+      <div className="h-2" />
+    </Section>
   )
 }

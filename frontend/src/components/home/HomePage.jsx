@@ -60,7 +60,7 @@ export default function HomePage() {
 
   if (isDesktop) {
     return (
-      <div className="flex min-h-0 flex-1">
+      <div className="absolute inset-0 flex">
         <h1 className="sr-only">정류장 지도</h1>
         <div className="w-[400px] flex-none overflow-y-auto border-r border-line bg-surface">{panel}</div>
         <div className="flex min-w-0 flex-1 flex-col">{map}</div>
@@ -68,7 +68,7 @@ export default function HomePage() {
     )
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="absolute inset-0 flex flex-col">
       <h1 className="sr-only">정류장 지도</h1>
       {map}
       <div className={`relative z-10 -mt-3 flex-none overflow-y-auto rounded-t-2xl bg-surface shadow-[0_-2px_12px_rgb(0_0_0/.14)] ${open ? 'h-[74%]' : 'h-[48%]'}`}>

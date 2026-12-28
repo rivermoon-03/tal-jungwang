@@ -5,11 +5,18 @@
  * export하면 fast refresh가 동작하지 않는다.
  */
 
-/** 빈 메뉴 여부 판정 — 빈 배열 또는 ["미운영"] 단독 */
+// 학교는 쉬는 날 칸에 "성탄절", "신정" 처럼 휴일 이름만 적기도 한다.
+const CLOSED_ONLY = /^(미운영|휴무|휴일|신정|설날|설연휴|추석|추석연휴|삼일절|3\.?1절|어린이날|부처님\s*오신\s*날|석가탄신일|현충일|광복절|개천절|한글날|성탄절|크리스마스|대체\s*공휴일|임시\s*공휴일|개교기념일|근로자의\s*날|노동절|방학)(\s*(연휴|휴무|휴일))?$/
+
+/** 쉰다는 말뿐인 칸인지 */
+export function isClosedMenu(items) {
+  return items?.length === 1 && CLOSED_ONLY.test(items[0].trim())
+}
+
+/** 빈 메뉴 여부 판정 — 빈 배열 또는 ["미운영"], ["성탄절"] 단독 */
 export function isEmptyMenu(items) {
   if (!items || items.length === 0) return true
-  if (items.length === 1 && items[0] === '미운영') return true
-  return false
+  return isClosedMenu(items)
 }
 
 // 학교 원본(PDF/xlsx)에서 그대로 온 메타 표기 — 별표로 감싼 안내문("*복수메뉴*" 등)은

@@ -23,7 +23,7 @@ export default function TransitPage({ place: wanted }) {
         onChange={(name) => navigate(`/transit?place=${encodeURIComponent(name)}`, { replace: true })}
       />
       <div className="flex flex-col gap-2 pb-6 md:mx-auto md:max-w-[1240px] md:gap-4 md:p-5">
-        <div className="flex flex-col gap-2 md:grid md:grid-cols-3 md:items-start md:gap-4">
+        <div className={`flex flex-col gap-2 md:grid md:items-start md:gap-4 ${place.stops.length % 3 === 0 || place.stops.length > 4 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           {place.stops.map((id) => {
             const stop = getStop(id)
             return (

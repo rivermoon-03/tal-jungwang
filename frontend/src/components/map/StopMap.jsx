@@ -96,7 +96,7 @@ export default function StopMap({ selected, onSelect, className, children }) {
   useLines(map, styleKey, lines)
 
   return (
-    <MapFrame api={api} label="정류장 지도" className={className}>
+    <MapFrame api={api} label="정류장 지도" className={className} zoomClass="top-[62px] md:top-3">
       {children}
       {out != null && back != null && (
         <a {...linkProps('/transit/road')} className="absolute left-3 top-[62px] z-10 flex h-10 items-center gap-2.5 rounded-lg bg-surface pl-3 pr-1.5 text-f13 text-ink-2 shadow-md">

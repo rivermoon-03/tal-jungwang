@@ -13,19 +13,20 @@ import DdayBadge from '../notices/DdayBadge'
 function nextMeal(menu, nowMin) {
   const section = menu?.cafeterias?.find((c) => c.name.includes('학생식당'))
   const keys = Object.keys(section?.meals?.[0]?.by_day ?? {})
-  if (!section || isMenuWeekStale(menu.week_start, menu.year, keys)) return null
+  if (!section) return '식단을 불러오지 못했어요'
+  if (isMenuWeekStale(menu.week_start, menu.year, keys)) return '이번 주 식단이 아직 안 올라왔어요'
   const today = getTodayDayKey(menu.week_start, menu.year, keys)
   for (const kind of MEAL_KINDS) {
     const meal = pickMeal(section, kind, today)
     const range = meal?.time && parseMealTimeRange(meal.time)
     if (meal?.items.length && !meal.closed && range && nowMin < clockToMinutes(range[1])) return `${meal.items[0]}, ${kind} ${range[1]}까지`
   }
-  return null
+  return '오늘 남은 학식이 없어요'
 }
 
-/** 마감이 가장 가까운 공지. 마감이 있는 글이 없으면 최신 글 */
+/** 마감이 가장 가까운 공지. 마감이 있는 글이 없으면 최신 글. 취업 글은 양이 많아 다른 글을 가리므로 뺀다. */
 function pickNotice(notices) {
-  const rows = (notices ?? []).map((n) => ({ ...n, days: noticeDdayNumber(n.title, n.published_at) }))
+  const rows = (notices ?? []).filter((n) => n.category !== 'job').map((n) => ({ ...n, days: noticeDdayNumber(n.title, n.published_at) }))
   const due = rows.filter((n) => n.days != null).sort((a, b) => a.days - b.days)
   return due[0] ?? rows[0] ?? null
 }
@@ -41,14 +42,14 @@ function Line({ href, label, text, trailing }) {
 }
 
 export default function TodayBrief() {
-  const { data: menu } = useCafeteriaMenu()
+  const { data: menu, loading } = useCafeteriaMenu()
   const { data: board } = useSchoolBoardNotices('all')
   const notice = pickNotice(board)
-  const meal = nextMeal(menu, nowMinutes())
+  const meal = loading && !menu ? ' ' : nextMeal(menu, nowMinutes())
   const dday = notice && formatNoticeDday(notice.title, notice.published_at)
   return (
     <div className="border-t-8 border-bg">
-      <Line href="/cafeteria" label="학식" text={meal ?? '오늘 남은 학식이 없어요'} />
+      <Line href="/cafeteria" label="학식" text={meal} />
       {notice && <Line href="/notices" label="공지" text={notice.title} trailing={dday && <DdayBadge days={notice.days} />} />}
     </div>
   )

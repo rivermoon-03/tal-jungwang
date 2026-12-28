@@ -16,8 +16,15 @@ const STYLE = {
 // 원본 스타일은 로마자와 한글을 함께 적는다. 한글만 남긴다.
 const KOREAN_NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name']]
 
-function showKoreanLabels(map) {
+// 도로 번호, 자잘한 시설, 원본의 정류장 표시와 짙은 용도 구역 색은 우리 정류장을 가린다.
+const NOISE = /shield|poi_transit|poi_r7|poi_r20|airport|landuse-(residential|suburb|commercial|industrial)/
+
+function tidyStyle(map) {
   for (const layer of map.getStyle().layers) {
+    if (NOISE.test(layer.id)) {
+      map.setLayoutProperty(layer.id, 'visibility', 'none')
+      continue
+    }
     if (layer.type === 'symbol' && JSON.stringify(layer.layout?.['text-field'] ?? '').includes('name')) {
       map.setLayoutProperty(layer.id, 'text-field', KOREAN_NAME)
     }
@@ -58,11 +65,14 @@ export function useMap({ lat, lng, zoom }) {
     }
     created.touchZoomRotate.disableRotation()
     created.on('style.load', () => {
-      showKoreanLabels(created)
+      tidyStyle(created)
+
       setStyleKey((k) => k + 1)
       setFailed(false)
       setMap(created)
     })
+    // 출처는 i 버튼으로 접어 둔다. 라이브러리가 첫 화면을 다 그린 뒤 펼치므로 그 다음에 접는다.
+    created.once('idle', () => created.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     created.on('moveend', () => setView((v) => v + 1))
     created.on('resize', () => setView((v) => v + 1))
     // 타일 하나를 못 받는 것은 넘기고, 바탕 지도 자체를 못 받았을 때만 알린다.

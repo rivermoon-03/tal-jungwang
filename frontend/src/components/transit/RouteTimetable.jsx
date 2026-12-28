@@ -6,13 +6,13 @@ import { Skeleton } from '../kit/bits'
 import { Facts } from './Facts'
 import TimeGrid from './TimeGrid'
 import { nowMinutes } from './format'
+import { ORIGIN } from './routeInfo'
 
 const DAYS = [
   { value: 'weekday', label: '평일' },
   { value: 'saturday', label: '토요일' },
   { value: 'sunday', label: '일요일, 공휴일' },
 ]
-const ORIGIN = { 3400: ['시흥터미널', '강남역'], 3401: ['이마트', '석수역'], 5602: ['이마트 25174', '구로디지털단지역'], 6502: ['이마트', '사당역'] }
 
 /** 기점 출발 시간표. 요일마다 따로 볼 수 있다. */
 export default function RouteTimetable({ routeNo, outbound }) {

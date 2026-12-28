@@ -16,6 +16,10 @@ const YMD_PATTERN = /(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})\s*\(?[월화수목금
 const MD_SLASH_PATTERN = /(\d{1,2})[.\-/](\d{1,2})\s*\(?[월화수목금토일]?\)?\s*(?:까지|마감)/
 const MD_KOREAN_PATTERN = /(\d{1,2})월\s*(\d{1,2})일\s*\(?[월화수목금토일]?\)?\s*(?:까지|마감)/
 
+// "(~1/4)" 처럼 물결 뒤에 날짜만 적은 마감. 앞에도 날짜가 있으면 기간이라 신청류 제목에서만 마감으로 본다.
+const TILDE_PATTERN = /(\d{1,2}\s*[./월]\s*\d{1,2}\s*[.일]?\s*(?:\([월화수목금토일]\))?\s*)?[~∼～]\s*(?:\d{2,4}\s*[./]\s*)?(\d{1,2})\s*[./월]\s*(\d{1,2})(?!\d|:|\s*:)/
+const APPLY_WORDS = /신청|모집|접수|등록|공모|제출|정정|납부|지원/
+
 function normalizeDate(year, month, day) {
   if (!year || !month || !day) return null
   if (month < 1 || month > 12 || day < 1 || day > 31) return null
@@ -38,7 +42,9 @@ export function parseNoticeDeadline(title, publishedAt = null) {
     return normalizeDate(Number(y), Number(m), Number(d))
   }
 
-  const mdMatch = title.match(MD_SLASH_PATTERN) || title.match(MD_KOREAN_PATTERN)
+  const tilde = title.match(TILDE_PATTERN)
+  const tildeDate = tilde && (!tilde[1] || APPLY_WORDS.test(title)) ? [null, tilde[2], tilde[3]] : null
+  const mdMatch = title.match(MD_SLASH_PATTERN) || title.match(MD_KOREAN_PATTERN) || tildeDate
   if (mdMatch) {
     const [, m, d] = mdMatch
     const refDate = publishedAt ? new Date(publishedAt) : new Date()

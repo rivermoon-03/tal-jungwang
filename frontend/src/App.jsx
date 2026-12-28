@@ -18,8 +18,8 @@ const SubwayPage = lazyWithReload(() => import('./components/transit/SubwayPage'
 const RoadPage = lazyWithReload(() => import('./components/transit/RoadPage'))
 const SchoolFoodPage = lazyWithReload(() => import('./components/meal/SchoolFoodPage'))
 const MealVenuePage = lazyWithReload(() => import('./components/meal/MealVenuePage'))
-const MorePage = lazyWithReload(() => import('./pages/MorePage'))
-const NoticesTabPage = lazyWithReload(() => import('./pages/NoticesTabPage'))
+const MorePage = lazyWithReload(() => import('./components/more/MorePage'))
+const NoticesPage = lazyWithReload(() => import('./components/notices/NoticesPage'))
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'))
 
 // 옛 주소. 북마크, 위젯 딥링크가 아직 쓴다.
@@ -55,8 +55,8 @@ export function Page({ pathname, query }) {
   if (pathname.startsWith('/transit/road')) return <RoadPage dir={query.get('dir')} />
   if (pathname === '/cafeteria') return <SchoolFoodPage />
   if (pathname.startsWith('/cafeteria/')) return <MealVenuePage venueId={decode(pathname.slice('/cafeteria/'.length))} />
-  if (pathname.startsWith('/more')) return <MorePage />
-  if (pathname.startsWith('/notices')) return <NoticesTabPage />
+  if (pathname.startsWith('/more')) return <MorePage pathname={pathname} />
+  if (pathname.startsWith('/notices')) return <NoticesPage category={query.get('category')} />
   if (pathname.startsWith('/privacy')) return <PrivacyPage />
   return <HomePage />
 }
@@ -84,8 +84,7 @@ export default function App() {
   }, [])
 
   return (
-    <AppShell>
-      <PWAInstallBanner />
+    <AppShell banner={<PWAInstallBanner />}>
       <Suspense fallback={null}>
         <div key={shown} className={`flex flex-1 flex-col ${trans.kind ? `tj-page-${trans.kind}` : ''}`}>
           <Page pathname={shown} query={query} />

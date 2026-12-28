@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BusFront } from 'lucide-react'
+import { useBusTimetableByRoute } from '../../hooks/useBus'
 import { useBoard, useLiveBuses } from '../../hooks/useTransit'
 import { STOPS, arsLabel, getStop } from '../../data/stops'
 import { ROUTE_NOS, loadRoute } from '../../data/routes'
 import { linkProps } from '../../lib/nav'
+import { todayKstDateString } from '../../utils/academicCalendar'
 import RouteMap from '../map/RouteMap'
 import { routeMapColor } from '../map/colors'
 import { tjLineColor } from '../common/lineColor'
@@ -15,9 +17,9 @@ import { NextPair } from './Facts'
 import RouteLog from './RouteLog'
 import RouteStats from './RouteStats'
 import RouteTimetable from './RouteTimetable'
-import { buildBoard, destLabel, hhmm } from './board'
+import { buildBoard, destLabel, hhmm, upcoming } from './board'
 import { nowMinutes } from './format'
-import { directionOf, isPassing, routeHref, routeKind, seqRange, stopSeq } from './routeInfo'
+import { ORIGIN, directionOf, isPassing, routeHref, routeKind, seqRange, stopSeq } from './routeInfo'
 
 const TABS = ['노선', '시간표', '지난 버스', '통계'].map((label, value) => ({ label, value }))
 const NO_BUSES = []
@@ -65,12 +67,12 @@ function RouteView({ routeNo, route, stopId, wantedSeq }) {
   const title = `${ends[side]}행`
 
   return (
-    <div className="flex flex-col md:h-full md:min-h-0">
+    <div className="flex flex-col md:absolute md:inset-0">
       <BackBar title={stop?.name ?? '노선'} />
       <div className="md:flex md:min-h-0 md:flex-1">
         <RouteMap routeNo={routeNo} route={route} dir={dir} seq={seq} buses={buses} focus={focus} className="h-[42dvh] min-h-[280px] md:order-2 md:h-auto md:flex-1" />
         <div className="md:order-1 md:w-[400px] md:flex-none md:overflow-y-auto md:border-r md:border-line">
-          <Header routeNo={routeNo} stop={stop} seq={seq} title={title} />
+          <Header routeNo={routeNo} stop={stop} seq={seq} side={side} title={title} />
           <div className="mt-2 bg-surface">
             <TabBar label="노선 정보" fill options={TABS} value={tab} onChange={setTab} />
             {tab === 0 && (
@@ -105,7 +107,7 @@ function logStop(routeNo, route, stopId, side) {
   return Object.keys(LOGGED).find((id) => LOGGED[id].includes(routeNo) && directionOf(route, stopSeq(route, id)) === side) ?? null
 }
 
-function Header({ routeNo, stop, seq, title }) {
+function Header({ routeNo, stop, seq, side, title }) {
   const bus = stop?.kind === 'bus'
   const { data, ageSec, loading } = useBoard(bus ? stop.id : null)
   const now = nowMinutes()
@@ -118,15 +120,21 @@ function Header({ routeNo, stop, seq, title }) {
         <h1 className="text-f18 font-extrabold text-ink">
           <span style={{ color: tjLineColor(routeNo) }}>{routeNo}</span> {title}
         </h1>
-        <p className="text-f14 text-mute">{[routeKind(routeNo) === '직행' ? '직행좌석' : '일반', stop?.name, stop && arsLabel(stop.id)].filter(Boolean).join('  ')}</p>
+        <p className="text-f14 text-mute">{[routeKind(routeNo) === '직행' ? '직행좌석' : '일반버스', stop && [stop.name, arsLabel(stop.id)].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</p>
       </div>
-      {bus && (loading && !data ? <Skeleton className="mx-4 mb-4 h-20" /> : <Arrivals row={row} now={now} />)}
+      {bus && loading && !data ? <Skeleton className="mx-4 mb-4 h-20" /> : row && row.kind !== 'none' ? <Arrivals row={row} now={now} /> : ORIGIN[routeNo] ? <OriginDepartures routeNo={routeNo} side={side} now={now} /> : bus && <p className="border-t border-line-soft px-4 py-4 text-f15 text-ink-2">지금 오는 버스를 찾지 못했어요</p>}
     </section>
   )
 }
 
+/** 이 정류장의 도착 정보가 없을 때는 기점에서 떠나는 시각을 대신 보여준다. */
+function OriginDepartures({ routeNo, side, now }) {
+  const { data } = useBusTimetableByRoute(routeNo, { category: side === 0 ? '하교' : '등교', date: todayKstDateString() })
+  const pair = upcoming(data?.times, now).map((t) => ({ main: t.wait === 0 ? '지금 출발' : t.time, sub: `${ORIGIN[routeNo][side]} 출발 시간표`, soon: false }))
+  return <NextPair current={pair[0]} next={pair[1]} />
+}
+
 function Arrivals({ row, now }) {
-  if (!row || row.kind === 'none') return <p className="border-t border-line-soft px-4 py-4 text-f15 text-ink-2">지금 오는 버스를 찾지 못했어요</p>
   if (row.kind !== 'live') {
     const ended = row.kind === 'ended'
     return <NextPair current={ended ? { main: '운행 종료', sub: '오늘 막차가 지났어요' } : { main: row.main, sub: row.wait ? `${row.wait}분 뒤, 시간표` : '시간표', soon: row.soon }} next={!ended && row.next !== '막차' ? { main: row.next, sub: '시간표' } : null} />

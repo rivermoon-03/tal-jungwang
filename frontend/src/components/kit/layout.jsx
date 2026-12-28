@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { goBack } from '../../lib/nav'
 
@@ -47,9 +48,16 @@ export function BackBar({ title, fallback = '/transit' }) {
 
 /** 화면 위쪽의 밑줄 탭 */
 export function TabBar({ label, options, value, onChange, fill = false, sticky = false }) {
+  const listRef = useRef(null)
+  // 고른 탭이 화면 밖에 있으면 가운데로 민다. scrollIntoView 는 바깥 스크롤까지 움직여 쓰지 않는다.
+  useEffect(() => {
+    const list = listRef.current
+    const tab = list?.querySelector('[aria-selected="true"]')
+    if (tab) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.clientWidth) / 2
+  }, [value])
   return (
     <div className={`flex-none border-b border-line bg-surface ${sticky ? 'sticky top-0 z-20' : ''}`}>
-      <div role="tablist" aria-label={label} className={`no-scrollbar flex overflow-x-auto ${fill ? '' : 'px-2 md:mx-auto md:max-w-[1240px] md:px-3'}`}>
+      <div ref={listRef} role="tablist" aria-label={label} className={`no-scrollbar relative flex overflow-x-auto ${fill ? '' : 'px-2 md:mx-auto md:max-w-[1240px] md:px-3'}`}>
         {options.map((o) => {
           const on = o.value === value
           return (
