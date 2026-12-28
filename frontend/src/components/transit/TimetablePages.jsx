@@ -35,7 +35,6 @@ export function SubwayTimetablePage({ dirKey }) {
               times={times}
               nowMin={nowMinutes()}
               tagOf={initials.length > 1 ? (raw) => destOf[raw]?.[0] : undefined}
-              lastRaw={times[times.length - 1]}
             />
           )}
         </div>
@@ -74,7 +73,6 @@ export function ShuttleTimetablePage({ dir: initialDir }) {
               times={times}
               nowMin={nowMinutes()}
               tagOf={(raw) => (noteOf[raw]?.includes('수시') ? '수시' : noteOf[raw]?.includes('회차') ? '회' : null)}
-              lastRaw={times[times.length - 1]}
             />
           )}
         </div>

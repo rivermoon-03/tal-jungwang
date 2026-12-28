@@ -499,11 +499,19 @@ async def _next_departures(
     return out
 
 
+# 04시 이전 출발은 전날 운행의 끝이다. subway.get_next, push_notifier 와 같은 경계다.
+_SERVICE_DAY_START = timedelta(hours=4)
+
+
+def _service_clock(t: time) -> time:
+    """04시를 0시로 옮긴 시각. 00:30 이 23:50 보다 뒤에 온다."""
+    return (datetime.combine(date.min, t) + timedelta(days=1) - _SERVICE_DAY_START).time()
+
+
 async def _routes_off_service(
     db: AsyncSession,
     route_ids: list[int],
     d: date,
-    day: str,
     now_time: time,
 ) -> dict[int, tuple[str | None, str]]:
     """지금이 운행 시간대 밖인 노선 → (다음 첫차 "HH:MM", "today"|"tomorrow").
@@ -515,32 +523,37 @@ async def _routes_off_service(
     if not route_ids:
         return {}
 
+    is_late_night = now_time < (datetime.min + _SERVICE_DAY_START).time()
+    service_d = d - timedelta(days=1) if is_late_night else d
+    shifted = BusTimetableEntry.departure_time - _SERVICE_DAY_START
+
     stmt = (
         select(
             BusTimetableEntry.route_id,
-            func.min(BusTimetableEntry.departure_time),
-            func.max(BusTimetableEntry.departure_time),
+            func.min(shifted) + _SERVICE_DAY_START,
+            func.max(shifted) + _SERVICE_DAY_START,
         )
         .where(
             BusTimetableEntry.route_id.in_(route_ids),
-            BusTimetableEntry.day_type == day,
+            BusTimetableEntry.day_type == get_day_type(service_d),
         )
         .group_by(BusTimetableEntry.route_id)
     )
+    now = _service_clock(now_time)
     today_window = {rid: (first, last) for rid, first, last in (await db.execute(stmt)).all()}
 
     # 막차가 지난 노선은 "다음 운행일"의 첫차를 붙여준다. 요일이 바뀌면 시간표
     # 종류(weekday/saturday/sunday)도 바뀌므로 내일 기준으로 다시 조회한다.
     after_last = [
-        rid for rid, (_, last) in today_window.items() if last is not None and now_time > last
+        rid for rid, (_, last) in today_window.items() if last is not None and now > _service_clock(last)
     ]
     tomorrow_first: dict[int, time] = {}
     if after_last:
         stmt_tmr = (
-            select(BusTimetableEntry.route_id, func.min(BusTimetableEntry.departure_time))
+            select(BusTimetableEntry.route_id, func.min(shifted) + _SERVICE_DAY_START)
             .where(
                 BusTimetableEntry.route_id.in_(after_last),
-                BusTimetableEntry.day_type == get_day_type(d + timedelta(days=1)),
+                BusTimetableEntry.day_type == get_day_type(service_d + timedelta(days=1)),
             )
             .group_by(BusTimetableEntry.route_id)
         )
@@ -550,11 +563,11 @@ async def _routes_off_service(
     for rid, (first, last) in today_window.items():
         if first is None or last is None:
             continue
-        if now_time < first:
+        if now < _service_clock(first):
             out[rid] = (first.strftime("%H:%M"), "today")
-        elif now_time > last:
+        elif now > _service_clock(last):
             nxt = tomorrow_first.get(rid)
-            out[rid] = (nxt.strftime("%H:%M") if nxt else None, "tomorrow")
+            out[rid] = (nxt.strftime("%H:%M") if nxt else None, "today" if is_late_night else "tomorrow")
     return out
 
 
@@ -817,7 +830,7 @@ async def get_arrivals(
     ]
     if unresolved:
         off = await _routes_off_service(
-            db, [a["route_id"] for a in unresolved], d, day, now_time
+            db, [a["route_id"] for a in unresolved], d, now_time
         )
         for a in unresolved:
             state = off.get(a["route_id"])

@@ -200,3 +200,15 @@ async def test_막차_플래그와_막차_시각():
     assert r2["up"]["is_last"] is True
     assert r2["up"]["depart_at"] == "23:40"
     assert r2["up"]["last_depart_at"] == "23:40"
+
+
+@pytest.mark.asyncio
+async def test_자정_넘긴_막차는_낮에도_막차로_나온다():
+    entries = _entries([
+        ("up", "00:05:00", "금정"),
+        ("up", "17:32:00", "당고개"),
+        ("up", "23:32:00", "당고개"),
+    ])
+    r = await _run_get_next(entries, TODAY, time(17, 20))
+    assert r["up"]["depart_at"] == "17:32"
+    assert r["up"]["last_depart_at"] == "00:05"

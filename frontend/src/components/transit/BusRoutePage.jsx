@@ -9,7 +9,7 @@ import Segmented from '../kit/Segmented'
 import HourRows from '../kit/HourRows'
 import { Banner, Card, SectionLabel, Skeleton } from '../kit/bits'
 import { buildBusRows, seatsLabel } from './busRows'
-import { clockToMinutes, delayVerdict, historyDelta, minutesLabel, nearestTime, nowMinutes, stopsLabel, ARRIVING_LABEL } from './format'
+import { clockToMinutes, delayVerdict, departures, historyDelta, minutesLabel, nearestTime, nowMinutes, stopsLabel, ARRIVING_LABEL } from './format'
 import { IMMINENT_LABEL, IMMINENT_THRESHOLD_SEC } from '../../utils/eta'
 import { todayKstDateString } from '../../utils/academicCalendar'
 
@@ -45,7 +45,7 @@ function BusRouteDetail({ route, stop }) {
   const isRealtimeRoute = mine.some((a) => a.arrival_type === 'realtime' && (a.arrive_in_seconds != null || !a.depart_at))
   const timetable = useBusTimetableByRoute(route, { stopId: stop ?? undefined, date: todayKstDateString() })
   const times = timetable.data?.times ?? []
-  const lastTime = times[times.length - 1]
+  const lastTime = departures(times, nowMinutes()).last
   // 실시간이 없고 시간표만 있는 노선(기점의 3400 등)은 버튼 없이 시간표를 바로 펼친다.
   const timetableOnly = !isRealtimeRoute && times.length > 0
 
@@ -105,9 +105,7 @@ function BusRouteDetail({ route, stop }) {
 
 /** 오늘 시간표에서 지금 이후 첫 출발 */
 function NextDeparture({ times }) {
-  const nowMin = nowMinutes()
-  const next = times.find((x) => (clockToMinutes(x) ?? -1) >= nowMin)
-  const wait = next ? clockToMinutes(next) - nowMin : null
+  const { next, wait } = departures(times, nowMinutes())
   return (
     <Card className="mt-4 p-5">
       <p className="text-f15 font-extrabold text-ink-2">다음 출발</p>
@@ -148,7 +146,7 @@ function TimetableBody({ route, stop, category }) {
         ) : error ? (
           <Banner kind="error" title="시간표를 불러오지 못했어요" />
         ) : (
-          <HourRows times={times} nowMin={type === todayType ? nowMinutes() : -1} lastRaw={times[times.length - 1]} />
+          <HourRows times={times} nowMin={type === todayType ? nowMinutes() : -1} />
         )}
       </div>
     </>
