@@ -78,7 +78,7 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 | `GET /api/v1/bus/stations` | 600s | 3600s | DB 직접(정적) |
 | `GET /api/v1/bus/arrivals/{id}` | 10s | 30s | 표1 bus 실시간(TTL 100s) — HTTP가 더 짧아 안전 |
 | `GET /api/v1/bus/board/{정류소 번호}` | 10s | 20s | `bus:board:*`(100s 또는 40s) |
-| `GET /api/v1/bus/live/{노선}` | 10s | 20s | `bus:locations:*`(30s) |
+| `GET /api/v1/bus/live/{노선}` | 10s | 20s | `bus:locations:v2:*`(30s) |
 | `GET /api/v1/bus/log/{노선}/{정류소 번호}` | 60s | 300s | `bus:log:*`(120s) |
 | `GET /api/v1/shuttle/calendar` | 1800s | 43200s | `shuttle:periods:calendar:*`(3600s) |
 | `GET /api/v1/bus/timetable-by-route/{route}` | 3600s | 86400s | 표2 bus 시간표(TTL 86400s) |

@@ -28,15 +28,14 @@ from app.services.bus import (
     get_timetable_by_route_number,
     resolve_stop_id,
 )
+from app.services.bus_board import load_locations
 from app.services.bus_context import get_commute_contexts
 from app.services.bus_demand import mark_demand
 from app.services.bus_stats import get_eta_accuracy
 from app.services.crowding_flow import compute_crowding_flow
-from app.services.external.gbis import fetch_bus_locations
 
 router = APIRouter(prefix="/api/v1/bus", tags=["bus"])
 
-_LOCATIONS_CACHE_TTL = 30  # 초 — 버스 폴링 간격과 동일
 _ROUTES_CACHE_TTL = 3600   # 노선 목록은 정적 데이터 — 1시간 캐시
 
 
@@ -590,15 +589,9 @@ async def bus_locations(
     if not route.gbis_route_id:
         return ApiResponse.fail("NOT_REALTIME", "실시간 위치를 지원하지 않는 노선입니다.")
 
-    cache_key = f"bus:locations:{route.gbis_route_id}"
-    gbis_route_id = route.gbis_route_id
-
-    # 캐시 히트 시 그대로 반환, 미스 시 single-flight 락으로 GBIS 중복 호출을 방지한다.
-    buses = await get_or_fetch_with_lock(
-        cache_key,
-        _LOCATIONS_CACHE_TTL,
-        lambda: fetch_bus_locations(gbis_route_id),
-    )
+    buses = await load_locations(route.gbis_route_id)
+    if buses is None:
+        return ApiResponse.fail("REALTIME_UNAVAILABLE", "버스 위치를 받지 못했습니다.")
 
     return ApiResponse.ok({
         "route_id": route.id,

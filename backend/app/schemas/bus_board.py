@@ -36,6 +36,11 @@ class LiveBus(BaseModel):
     crowded: int | None = None
 
 
+class LiveResponse(BaseModel):
+    available: bool
+    buses: list[LiveBus]
+
+
 class LogDay(BaseModel):
     date: str
     arrivals: list[tuple[str, str, int | None]]

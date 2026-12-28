@@ -111,7 +111,26 @@ async def test_unknown_stop_and_route_are_none():
 async def test_live_hides_the_full_plate(redis):
     buses = [{"plate_no": "경기77바3289", "station_id": "1", "station_seq": 26, "low_plate": False, "crowded": 0}]
     with patch.object(bus_board, "fetch_bus_locations", AsyncMock(return_value=buses)):
-        assert await bus_board.get_live("시흥33", NOON) == [{"seq": 26, "plate": "3289", "crowded": None}]
+        live = await bus_board.get_live("시흥33", NOON)
+    assert live == {"available": True, "buses": [{"seq": 26, "plate": "3289", "crowded": None}]}
+
+
+@pytest.mark.anyio
+async def test_live_failure_is_cached_and_never_logs_the_key(redis, caplog):
+    boom = AsyncMock(side_effect=RuntimeError("https://apis.data.go.kr/?serviceKey=SECRET"))
+    with patch.object(bus_board, "fetch_bus_locations", boom):
+        for _ in range(2):
+            assert await bus_board.get_live("시흥33", NOON) == {"available": False, "buses": []}
+    assert boom.await_count == 1
+    assert "SECRET" not in caplog.text
+
+
+@pytest.mark.anyio
+async def test_live_stops_at_its_own_daily_limit(redis, monkeypatch):
+    monkeypatch.setattr(settings, "BUS_LOCATION_DAILY_LIMIT", 0)
+    with patch.object(bus_board, "fetch_bus_locations", AsyncMock()) as fetch:
+        assert (await bus_board.get_live("시흥33", NOON))["available"] is False
+    fetch.assert_not_called()
 
 
 def test_log_puts_after_midnight_arrival_on_the_previous_service_day():

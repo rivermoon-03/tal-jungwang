@@ -62,18 +62,18 @@ def service_day(now: datetime) -> date:
     return (now - _SERVICE_DAY_START).date()
 
 
-async def _spend_call(now: datetime) -> bool:
-    """오늘 쓸 수 있는 조회가 남았으면 하나 쓰고 True."""
+async def _spend_call(now: datetime, api: str, limit: int) -> bool:
+    """오늘 쓸 수 있는 조회가 남았으면 하나 쓰고 True. api 마다 GBIS 한도가 따로다."""
     try:
         redis = await get_redis()
-        key = f"gbis:board_calls:{now:%Y%m%d}"
+        key = f"gbis:{api}_calls:{now:%Y%m%d}"
         used = await redis.incr(key)
         if used == 1:
             await redis.expire(key, 2 * 86400)
-        return used <= settings.BUS_BOARD_DAILY_LIMIT
+        return used <= limit
     except Exception:
         # 셀 수 없으면 부르지 않는다. 한도를 넘기면 다른 정류장 수집까지 멈춘다.
-        logger.warning("GBIS 전광판 호출 수를 세지 못했다", exc_info=True)
+        logger.warning("GBIS %s 호출 수를 세지 못했다", api, exc_info=True)
         return False
 
 
@@ -82,7 +82,7 @@ async def _load_items(gbis_station_id: str, now: datetime) -> dict:
         return {"cached_at": now.isoformat(), "items": []}
 
     async def fetch() -> dict:
-        if not await _spend_call(now):
+        if not await _spend_call(now, "board", settings.BUS_BOARD_DAILY_LIMIT):
             raise BoardUnavailable("daily limit")
         items = await fetch_arrivals(gbis_station_id)
         return {"cached_at": now.isoformat(), "items": items}
@@ -194,21 +194,38 @@ async def get_board(db: AsyncSession, ars_id: str, now: datetime | None = None) 
     }
 
 
-async def get_live(route_no: str, now: datetime | None = None) -> list[dict] | None:
+async def load_locations(gbis_route_id: str, now: datetime | None = None) -> list[dict] | None:
+    """노선의 버스 위치. 상한을 다 썼거나 GBIS 가 실패하면 None 이다."""
+    now = now or datetime.now(_KST)
+    if now.hour in _QUIET_HOURS:
+        return []
+
+    async def fetch() -> dict:
+        # 실패도 잠깐 저장해 장애 중에 요청마다 다시 부르지 않는다.
+        if not await _spend_call(now, "location", settings.BUS_LOCATION_DAILY_LIMIT):
+            return {"buses": None}
+        try:
+            return {"buses": await fetch_bus_locations(gbis_route_id)}
+        except Exception as exc:
+            logger.warning("노선 %s 위치 조회 실패: %s", gbis_route_id, type(exc).__name__)
+            return {"buses": None}
+
+    return (await get_or_fetch_with_lock(f"bus:locations:v2:{gbis_route_id}", _LOCATIONS_TTL, fetch))["buses"]
+
+
+async def get_live(route_no: str, now: datetime | None = None) -> dict | None:
     """노선 위의 버스. seq 는 노선 정류장 순번이다."""
     gbis_route_id = network()["routes"].get(route_no)
     if gbis_route_id is None:
         return None
-    now = now or datetime.now(_KST)
-    if now.hour in _QUIET_HOURS:
-        return []
-    buses = await get_or_fetch_with_lock(
-        f"bus:locations:{gbis_route_id}", _LOCATIONS_TTL, lambda: fetch_bus_locations(gbis_route_id)
-    )
-    return [
-        {"seq": b["station_seq"], "plate": b["plate_no"][-4:] or None, "crowded": b["crowded"] or None}
-        for b in buses
-    ]
+    buses = await load_locations(gbis_route_id, now)
+    return {
+        "available": buses is not None,
+        "buses": [
+            {"seq": b["station_seq"], "plate": b["plate_no"][-4:] or None, "crowded": b["crowded"] or None}
+            for b in buses or []
+        ],
+    }
 
 
 # 혼잡도는 그 차가 이 정류장에 다가오던 마지막 관측값이다.

@@ -11,6 +11,7 @@
 - 도착 기록이 필요한 4곳은 지금처럼 수집기가 폴링한다. 이 응답을 `bus:board:{정류장}` 에도 통째로 저장해 등록하지 않은 노선까지 화면에 쓴다.
 - 나머지는 `GET /api/v1/bus/board/{정류소 번호}` 요청이 왔을 때만 부른다. 40초 동안 결과를 함께 쓰고 동시 요청은 한 번으로 합친다.
 - 이렇게 부르는 횟수는 하루 `BUS_BOARD_DAILY_LIMIT` 까지다. 다 쓰면 `realtime_available` 이 false 가 되고 화면은 시간표만 보여준다.
+- 노선의 버스 위치(`GET /api/v1/bus/live/{노선}`) 도 볼 때만 부른다. 30초 동안 결과와 실패를 함께 쓰고 하루 `BUS_LOCATION_DAILY_LIMIT` 까지다.
 - 조회할 수 있는 정류장과 노선은 `backend/app/data/bus_network.json` 에 있는 것뿐이다.
 
 ## 버린 안

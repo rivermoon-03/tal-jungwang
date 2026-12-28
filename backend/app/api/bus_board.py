@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.limiter import limiter
-from app.schemas.bus_board import BoardResponse, LiveBus, LogResponse
+from app.schemas.bus_board import BoardResponse, LiveResponse, LogResponse
 from app.schemas.common import ApiResponse
 from app.services.bus_board import get_board, get_live, get_log
 
@@ -31,7 +31,7 @@ async def bus_live(request: Request, response: Response, route_no: str):
     if data is None:
         raise HTTPException(status_code=404, detail="등록되지 않은 노선입니다.")
     response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=20"
-    return ApiResponse[list[LiveBus]].ok(data)
+    return ApiResponse[LiveResponse].ok(data)
 
 
 @router.get("/log/{route_no}/{ars_id}")
