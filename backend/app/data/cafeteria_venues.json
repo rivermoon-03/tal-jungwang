@@ -1,6 +1,6 @@
 {
   "_generated_by": "scripts/export_cafeteria_venues.mjs",
-  "count": 17,
+  "count": 18,
   "venues": [
     {
       "id": "student-cafeteria",
@@ -10,7 +10,8 @@
       "category": "한식",
       "is24h": false,
       "closedDays": [
-        "sunday"
+        "sunday",
+        "holiday"
       ],
       "schedule": {
         "semester": {
@@ -159,7 +160,7 @@
           "weekday": [
             {
               "type": "운영",
-              "start": "10:00",
+              "start": "11:00",
               "end": "20:00"
             }
           ],
@@ -170,8 +171,8 @@
           "weekday": [
             {
               "type": "운영",
-              "start": "10:00",
-              "end": "20:00"
+              "start": "11:00",
+              "end": "19:30"
             }
           ],
           "saturday": [],
@@ -219,9 +220,7 @@
       "floor": "B1",
       "category": "중식",
       "is24h": false,
-      "closedDays": [
-        "saturday"
-      ],
+      "closedDays": [],
       "schedule": {
         "semester": {
           "weekday": [
@@ -232,30 +231,18 @@
             }
           ],
           "saturday": [],
-          "sunday": [
-            {
-              "type": "운영",
-              "start": "11:00",
-              "end": "20:00"
-            }
-          ]
+          "sunday": []
         },
         "vacation": {
           "weekday": [
             {
               "type": "운영",
               "start": "11:00",
-              "end": "20:00"
+              "end": "19:00"
             }
           ],
           "saturday": [],
-          "sunday": [
-            {
-              "type": "운영",
-              "start": "11:00",
-              "end": "20:00"
-            }
-          ]
+          "sunday": []
         }
       }
     },
@@ -314,7 +301,7 @@
             {
               "type": "운영",
               "start": "11:00",
-              "end": "20:00"
+              "end": "19:00"
             }
           ],
           "saturday": [],
@@ -339,7 +326,7 @@
           "weekday": [
             {
               "type": "운영",
-              "start": "10:00",
+              "start": "11:00",
               "end": "20:00"
             }
           ],
@@ -350,7 +337,7 @@
           "weekday": [
             {
               "type": "운영",
-              "start": "10:00",
+              "start": "11:00",
               "end": "14:00"
             }
           ],
@@ -417,6 +404,110 @@
       }
     },
     {
+      "id": "tomato-dosirak",
+      "name": "토마토도시락",
+      "building": "산학융합관",
+      "floor": "1F",
+      "category": "한식",
+      "is24h": false,
+      "closedDays": [
+        "sunday"
+      ],
+      "schedule": {
+        "semester": {
+          "weekday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "saturday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "sunday": []
+        },
+        "vacation": {
+          "weekday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "saturday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "sunday": []
+        }
+      }
+    },
+    {
+      "id": "nadri-gimbap",
+      "name": "나드리김밥",
+      "building": "산학융합관",
+      "floor": "1F",
+      "category": "분식",
+      "is24h": false,
+      "closedDays": [],
+      "schedule": {
+        "semester": {
+          "weekday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "saturday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "sunday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ]
+        },
+        "vacation": {
+          "weekday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "saturday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ],
+          "sunday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "20:00"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "cafe-ing",
       "name": "카페아이엔지",
       "building": "TIP",
@@ -452,8 +543,8 @@
           "weekday": [
             {
               "type": "운영",
-              "start": "08:30",
-              "end": "20:30"
+              "start": "11:00",
+              "end": "18:00"
             }
           ],
           "saturday": [
@@ -510,7 +601,13 @@
               "end": "19:00"
             }
           ],
-          "saturday": [],
+          "saturday": [
+            {
+              "type": "운영",
+              "start": "10:00",
+              "end": "15:00"
+            }
+          ],
           "sunday": []
         }
       }
@@ -537,15 +634,15 @@
           "saturday": [
             {
               "type": "운영",
-              "start": "09:00",
-              "end": "20:00"
+              "start": "11:00",
+              "end": "18:00"
             }
           ],
           "sunday": [
             {
               "type": "운영",
-              "start": "09:00",
-              "end": "20:00"
+              "start": "11:00",
+              "end": "18:00"
             }
           ]
         },
@@ -560,15 +657,15 @@
           "saturday": [
             {
               "type": "운영",
-              "start": "09:00",
-              "end": "18:30"
+              "start": "11:00",
+              "end": "18:00"
             }
           ],
           "sunday": [
             {
               "type": "운영",
-              "start": "09:00",
-              "end": "18:30"
+              "start": "11:00",
+              "end": "18:00"
             }
           ]
         }

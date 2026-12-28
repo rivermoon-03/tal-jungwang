@@ -183,11 +183,9 @@ def _venues_payload(now: datetime) -> dict:
 
     학식이 없는 주말·방학에도 위젯이 쓸모를 유지하는 축이다.
     """
-    from app.services.venues import open_venues_now
+    from app.services.venues import open_venues_now, season_of
 
-    # 셔틀 기간과 달리 매장은 학기/방학 스케줄이 따로다 — 3~8월/9~2월 학기 근사.
-    season = "semester" if now.month in (3, 4, 5, 6, 9, 10, 11, 12) else "vacation"
-    venues = open_venues_now(now, season=season)
+    venues = open_venues_now(now, season=season_of(now))
     items = [_row("venue", "", v["name"], "", v["close_text"]) for v in venues]
     return {
         "title": "지금 영업 중",
