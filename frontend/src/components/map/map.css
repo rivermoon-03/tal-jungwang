@@ -1,5 +1,4 @@
-/* 지도 위 표시. 카카오 오버레이는 React 밖의 DOM 이라 클래스로 꾸민다. */
-.dark .tj-map img { filter: invert(93%) hue-rotate(180deg) brightness(.82) saturate(.7) contrast(.92); }
+/* 지도 위 표시. 마커는 React 밖의 DOM 이라 클래스로 꾸민다. */
 
 .tj-mk { position: relative; display: grid; width: 44px; height: 44px; place-items: center; --mk: #2f6fb3; }
 .tj-mk svg, .tj-bus svg { width: 16px; height: 16px; fill: currentColor; }
@@ -8,7 +7,7 @@
 .tj-mk > span { position: absolute; left: 50%; top: 38px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .tj-mk.at-left > span { left: auto; right: 38px; top: 6px; transform: none; text-align: right; }
 .tj-mk.at-right > span { left: 38px; top: 6px; transform: none; text-align: left; }
-.tj-mk b, .tj-mk small, .tj-name { display: block; font-size: 12px; line-height: 1.3; color: #1c1e21; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.tj-mk b, .tj-mk small, .tj-name { display: block; font-size: 12px; line-height: 1.3; color: var(--tj-ink); text-shadow: 0 0 3px var(--tj-surface), 0 0 3px var(--tj-surface), 0 0 3px var(--tj-surface), 0 0 3px var(--tj-surface); }
 .tj-mk small { font-weight: 400; }
 .tj-mk.is-on > i { width: 38px; height: 38px; border-radius: 50% 50% 50% 6px; background: #1d7a6f; transform: translateY(-14px) rotate(-45deg); }
 .tj-mk.is-on > i svg { width: 20px; height: 20px; transform: rotate(45deg); }
@@ -37,3 +36,6 @@
 .tj-bus > i { display: grid; width: 28px; height: 28px; place-items: center; }
 .tj-bus > b { padding-right: 10px; }
 .tj-bus.is-off { opacity: .5; }
+
+.tj-map .maplibregl-ctrl-attrib { background: rgb(from var(--tj-surface) r g b / .8); color: var(--tj-mute); font-size: 12px; }
+.tj-map .maplibregl-ctrl-attrib a { color: inherit; }

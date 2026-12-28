@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { isPassing, seqRange } from '../transit/routeInfo'
 import MapFrame from './MapFrame'
 import { routeMapColor } from './colors'
-import { busIcon, el } from './kakao'
+import { busIcon, el } from './dom'
 import { placeLabels } from './labels'
-import { useKakaoMap, useOverlays, usePolylines } from './useKakaoMap'
+import { boundsOf, useLines, useMap, useMarkers } from './useMap'
 import './map.css'
 
-const NEAR_LEVEL = 4
+const NEAR_ZOOM = 15
 // 이보다 멀리 보면 점을 작게 그리고 반대 방향 정류장은 뺀다.
-const FAR_LEVEL = 8
+const FAR_ZOOM = 11.5
+// 이보다 멀면 버스의 차량 번호를 뺀다.
+const PLATE_ZOOM = 10.5
 
 /**
  * 노선 하나를 노선 색 길, 모든 정류장, 운행 중인 버스로 보여준다.
@@ -18,34 +20,30 @@ const FAR_LEVEL = 8
 export default function RouteMap({ routeNo, route, dir, seq, buses, focus, className }) {
   const color = routeMapColor(routeNo)
   const [, , lat, lng] = route.stops[(seq ?? 1) - 1]
-  const api = useKakaoMap({ lat, lng, level: 7 })
-  const { maps, map, view } = api
+  const api = useMap({ lat, lng, zoom: 12 })
+  const { map, view, styleKey } = api
 
   const lines = useMemo(() => {
     const [a, b] = [route.path[dir], route.path[1 - dir]]
     return [
-      { path: b, color, weight: 4, opacity: 0.35, z: 1 },
-      { path: a, color: '#ffffff', weight: 9, opacity: 0.95, z: 2 },
-      { path: a, color, weight: 6, opacity: 1, z: 3 },
+      { path: b, color, width: 4, opacity: 0.35 },
+      { path: a, color: '#ffffff', width: 9 },
+      { path: a, color, width: 6 },
     ]
   }, [route, dir, color])
-  usePolylines(maps, map, lines)
+  useLines(map, styleKey, lines)
 
   const fitAll = useCallback(() => {
-    if (!map) return
-    const bounds = new maps.LatLngBounds()
-    route.stops.forEach((s) => bounds.extend(new maps.LatLng(s[2], s[3])))
-    map.setBounds(bounds, 56, 40, 32, 40)
-  }, [maps, map, route])
+    map?.fitBounds(boundsOf(route.stops.map((s) => [s[2], s[3]])), { padding: { top: 64, right: 48, bottom: 36, left: 40 }, duration: 0 })
+  }, [map, route])
 
   const showStop = useCallback(
     (n) => {
       if (!map || !n) return
       const s = route.stops[n - 1]
-      map.setLevel(Math.min(map.getLevel(), NEAR_LEVEL))
-      map.setCenter(new maps.LatLng(s[2], s[3]))
+      map.easeTo({ center: [s[3], s[2]], zoom: Math.max(map.getZoom(), NEAR_ZOOM), duration: 400 })
     },
-    [maps, map, route],
+    [map, route],
   )
 
   useEffect(fitAll, [fitAll])
@@ -60,13 +58,12 @@ export default function RouteMap({ routeNo, route, dir, seq, buses, focus, class
     if (!map) return []
     // view 는 이동과 확대가 끝났다는 신호다. 화면 좌표를 다시 재려고 의존성에 둔다.
     void view
-    const level = map.getLevel()
-    const far = level >= FAR_LEVEL
-    const projection = map.getProjection()
+    const zoom = map.getZoom()
+    const far = zoom < FAR_ZOOM
     const [first, last] = seqRange(route, dir)
-    const width = map.getNode().clientWidth
+    const width = map.getContainer().clientWidth
     const inDir = (n) => n >= first && n <= last
-    const point = (n) => projection.containerPointFromCoords(new maps.LatLng(route.stops[n - 1][2], route.stops[n - 1][3]))
+    const point = (n) => map.project([route.stops[n - 1][3], route.stops[n - 1][2]])
 
     const shown = route.stops.map((s, i) => ({ n: i + 1, name: s[0], lat: s[2], lng: s[3] })).filter((s) => !isPassing(s.name) && (inDir(s.n) || !far))
     const live = buses.filter((b) => b.seq >= 1 && b.seq <= route.stops.length && (inDir(b.seq) || !far))
@@ -92,12 +89,12 @@ export default function RouteMap({ routeNo, route, dir, seq, buses, focus, class
     const here = seq ? [{ lat: route.stops[seq - 1][2], lng: route.stops[seq - 1][3], z: 5, node: el('div', 'tj-here', withIcon(), el('span', 'tj-name is-key', route.stops[seq - 1][0])) }] : []
     const vehicles = live.map((b) => {
       const s = route.stops[b.seq - 1]
-      const node = withColor(el('div', `tj-bus ${inDir(b.seq) ? '' : 'is-off'}`, withIcon(), b.plate && level < 11 && inDir(b.seq) ? el('b', '', b.plate) : null))
+      const node = withColor(el('div', `tj-bus ${inDir(b.seq) ? '' : 'is-off'}`, withIcon(), b.plate && zoom > PLATE_ZOOM && inDir(b.seq) ? el('b', '', b.plate) : null))
       return { lat: s[2], lng: s[3], z: 6, node }
     })
     return [...dots, ...here, ...vehicles]
-  }, [maps, map, view, route, dir, seq, buses, color, showStop])
-  useOverlays(maps, map, items)
+  }, [map, view, route, dir, seq, buses, color, showStop])
+  useMarkers(map, items)
 
   const button = 'h-10 rounded-full bg-surface px-3.5 text-f13 font-extrabold text-ink shadow-md'
   return (

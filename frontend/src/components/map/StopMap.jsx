@@ -8,13 +8,13 @@ import RoadBadge from '../transit/RoadBadge'
 import { ROAD_DIRECTIONS, mayuro, roadLevel } from '../transit/road'
 import MapFrame from './MapFrame'
 import { ROAD_COLOR, SUBWAY_BADGE } from './colors'
-import { busIcon, el } from './kakao'
-import { useKakaoMap, useOverlays, usePolylines } from './useKakaoMap'
+import { busIcon, el } from './dom'
+import { useLines, useMap, useMarkers } from './useMap'
 import './map.css'
 
-const DEFAULT_LEVEL = 4
+const DEFAULT_ZOOM = 14.6
 // 이보다 멀리 보면 정류장끼리 겹쳐 장소 단위로 묶는다.
-const PLACE_LEVEL = 6
+const PLACE_ZOOM = 13.6
 // 길을 사이에 둔 두 정류장은 이름표를 서로 반대쪽에 둔다.
 const LABEL_SIDE = { 25701: 'at-right', 25681: 'at-left', 25779: 'at-right', 25680: 'at-left', 25198: 'at-left', 25835: 'at-right', 'shuttle-campus': 'at-left', 'shuttle-campus2': 'at-right' }
 
@@ -52,18 +52,18 @@ const mapStops = Object.keys(STOPS).map(getStop).filter((s) => s.lat)
 
 export default function StopMap({ selected, onSelect, className, children }) {
   const stop = getStop(selected)
-  const api = useKakaoMap({ lat: stop.lat ?? 37.34098, lng: stop.lng ?? 126.73078, level: DEFAULT_LEVEL })
-  // 이동이나 확대가 끝나면 훅이 다시 그리므로 level 은 늘 지금 값이다.
-  const { maps, map } = api
+  const api = useMap({ lat: stop.lat ?? 37.34098, lng: stop.lng ?? 126.73078, zoom: DEFAULT_ZOOM })
+  // 이동이나 확대가 끝나면 훅이 다시 그리므로 zoom 은 늘 지금 값이다.
+  const { map, styleKey } = api
   const { data: roads } = useRoads()
-  const level = map ? map.getLevel() : DEFAULT_LEVEL
+  const zoom = map ? map.getZoom() : DEFAULT_ZOOM
 
   useEffect(() => {
     if (!map || !stop.lat) return
-    map.panTo(new maps.LatLng(stop.lat, stop.lng))
-  }, [maps, map, stop.lat, stop.lng])
+    map.easeTo({ center: [stop.lng, stop.lat], zoom: Math.max(map.getZoom(), DEFAULT_ZOOM), duration: 400 })
+  }, [map, stop.lat, stop.lng])
 
-  const grouped = level >= PLACE_LEVEL
+  const grouped = zoom < PLACE_ZOOM
   const items = useMemo(() => {
     if (!map) return []
     if (!grouped) return mapStops.map((s) => ({ lat: s.lat, lng: s.lng, z: s.id === selected ? 5 : 2, node: stopNode(s, s.id === selected, onSelect) }))
@@ -72,14 +72,15 @@ export default function StopMap({ selected, onSelect, className, children }) {
       .map(({ place, stops }) => {
         const lat = stops.reduce((n, s) => n + s.lat, 0) / stops.length
         const lng = stops.reduce((n, s) => n + s.lng, 0) / stops.length
+        const first = stops.find((s) => s.kind === 'bus') ?? stops[0]
         const pick = () => {
-          map.setLevel(DEFAULT_LEVEL)
-          onSelect(place.stops[0])
+          map.easeTo({ center: [first.lng, first.lat], zoom: DEFAULT_ZOOM, duration: 400 })
+          onSelect(first.id)
         }
         return { lat, lng, z: 3, node: placeNode(place, pick) }
       })
   }, [map, grouped, selected, onSelect])
-  useOverlays(maps, map, items)
+  useMarkers(map, items)
 
   const speeds = ROAD_DIRECTIONS.map((d) => mayuro(roads, d.value)?.speed ?? null)
   const [out, back] = speeds
@@ -88,11 +89,11 @@ export default function StopMap({ selected, onSelect, className, children }) {
       ROAD_DIRECTIONS.flatMap((d, i) => {
         const speed = i === 0 ? out : back
         if (speed == null) return []
-        return mayuroPath[d.value].map((path) => ({ path, color: ROAD_COLOR[roadLevel(speed)], weight: 5, opacity: 0.85 }))
+        return mayuroPath[d.value].map((path) => ({ path, color: ROAD_COLOR[roadLevel(speed)], width: 5, opacity: 0.85 }))
       }),
     [out, back],
   )
-  usePolylines(maps, map, lines)
+  useLines(map, styleKey, lines)
 
   return (
     <MapFrame api={api} label="정류장 지도" className={className}>

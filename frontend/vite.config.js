@@ -53,6 +53,7 @@ export default defineConfig({
         .replaceAll('-', '.'),
     ),
   },
+  worker: { format: 'es' },
   build: {
     target: 'es2020',
     rollupOptions: {
