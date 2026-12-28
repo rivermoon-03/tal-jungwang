@@ -25,7 +25,10 @@ env.txt
 .superdesign/tmp/
 .playwright-mcp/
 .worktrees/
-CLAUDE.md
+CLAUDE.local.md
+
+# 개선 설계, 작업 계획, 조사 자료 (로컬 전용)
+plans/
 
 # 디자인 시안·조사 과정 (로컬 전용 스탠드얼론 페이지)
 # 경로를 고정한다. 예전엔 `test/` 로 두어 frontend/src/test(vitest 셋업)까지

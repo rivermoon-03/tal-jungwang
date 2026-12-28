@@ -3,7 +3,7 @@
 GBIS crowded 가 현장과 어긋나는 조합(시흥1 하교 이마트)의 표시 하한을 DB에 두고
 표시 시점에만 적용한다. 사람이 넣은 단언이므로 값을 실제로 올린 경우 estimated 로
 표시해 센서 관측과 구분한다.
-(docs/superpowers/specs/2026-08-02-bus-crowding-thresholds-design.md §5)
+(docs/decisions/0005-crowding-ratio.md)
 """
 
 from types import SimpleNamespace

@@ -86,3 +86,12 @@ jobs:
           JWT_SECRET_KEY: test-only-not-a-real-secret
           ALLOWED_ORIGINS: http://localhost:5173
         run: pytest -q
+
+  docs:
+    name: 문서 (경로 · 목록 · 접속 정보)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 문서 검사
+        run: python3 scripts/check_docs.py

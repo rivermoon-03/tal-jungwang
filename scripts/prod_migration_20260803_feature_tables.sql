@@ -1,6 +1,6 @@
 -- 2026-08-03 신규 기능 배치 마이그레이션
 -- B1 막차 푸시(push_subscriptions.preferences) + B4 혼잡 프로파일(subway_crowding_profile)
--- 근거: docs/2026-08-03-research-batch-implementation.md
+-- 근거: 2026-08-03 리서치 일괄 적용 기록(git 이력)
 --
 -- ⚠ 적용 순서 주의: preferences 컬럼은 모델이 SELECT 하므로
 --   이 마이그레이션을 **백엔드 배포 전에** 프로덕션 DB에 먼저 적용해야 한다.

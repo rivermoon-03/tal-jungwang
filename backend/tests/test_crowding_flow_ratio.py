@@ -3,7 +3,7 @@
 평균은 하한이 1이라 값 1인 버스와 3인 버스가 섞이면 2("보통")가 되어 실제로 존재한
 어떤 버스도 설명하지 못한다. 시흥33 하교 17시가 실측 2.402(>=3 비율 46.6%)인데
 화면에서 "보통"으로 보이던 원인이다.
-(docs/superpowers/specs/2026-08-02-bus-crowding-thresholds-design.md §1)
+(docs/decisions/0005-crowding-ratio.md)
 """
 
 import pytest

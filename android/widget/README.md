@@ -137,7 +137,7 @@ TWA(Bubblewrap/PWABuilder)로 생성한 안드로이드 프로젝트에 **그대
 
 ## 프로젝트에 넣는 법
 
-1. Bubblewrap으로 안드로이드 프로젝트 생성(`PLAY_STORE_DEPLOY.md` §2).
+1. Bubblewrap으로 안드로이드 프로젝트 생성(`docs/play-store.md` §2).
 2. 이 디렉터리의 파일을 대응 경로로 복사:
 
    | 이 저장소 | 안드로이드 프로젝트 |
