@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback } from 'react'
 import { ChevronRight } from 'lucide-react'
 import useAppStore from '../../stores/useAppStore'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
@@ -7,6 +7,7 @@ import { DEFAULT_STOP, PLACES, getStop, placeOf } from '../../data/stops'
 import MapBoundary from '../map/MapBoundary'
 import { AcrossButton, StopHead, StopRows } from '../transit/StopCard'
 import TodayBrief from './TodayBrief'
+import { SHEET_HIGH, SHEET_LOW, useSheetDrag } from './useSheetDrag'
 
 const StopMap = lazy(() => import('../map/StopMap'))
 
@@ -15,7 +16,7 @@ export default function HomePage() {
   const isDesktop = useIsDesktop()
   const saved = useAppStore((s) => s.selectedStop)
   const setSelected = useAppStore((s) => s.setSelectedStop)
-  const [open, setOpen] = useState(false)
+  const { rootRef, open, toggle, handlers } = useSheetDrag()
   const stop = getStop(saved) ?? getStop(DEFAULT_STOP)
   const select = useCallback((id) => setSelected(id), [setSelected])
 
@@ -48,17 +49,19 @@ export default function HomePage() {
     </MapBoundary>
   )
 
-  const panel = (
+  const head = (
+    <StopHead
+      stop={stop}
+      trailing={
+        <a {...linkProps(`/transit/stop/${stop.id}`)} className="flex h-11 flex-none items-center gap-0.5 text-f14 text-ink-2">
+          시간표
+          <ChevronRight size={16} aria-hidden="true" />
+        </a>
+      }
+    />
+  )
+  const body = (
     <>
-      <StopHead
-        stop={stop}
-        trailing={
-          <a {...linkProps(`/transit/stop/${stop.id}`)} className="flex h-11 flex-none items-center gap-0.5 text-f14 text-ink-2">
-            시간표
-            <ChevronRight size={16} aria-hidden="true" />
-          </a>
-        }
-      />
       <AcrossButton stop={stop} onPick={select} />
       <StopRows key={stop.id} stop={stop} />
       <TodayBrief />
@@ -69,20 +72,24 @@ export default function HomePage() {
     return (
       <div className="absolute inset-0 flex">
         <h1 className="sr-only">정류장 지도</h1>
-        <div className="w-[400px] flex-none overflow-y-auto border-r border-line bg-surface">{panel}</div>
+        <div className="w-[400px] flex-none overflow-y-auto border-r border-line bg-surface">
+          {head}
+          {body}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col">{map}</div>
       </div>
     )
   }
   return (
-    <div className="absolute inset-0 flex flex-col">
+    <div ref={rootRef} className="tj-home absolute inset-0" style={{ '--sheet': open ? SHEET_HIGH : SHEET_LOW }}>
       <h1 className="sr-only">정류장 지도</h1>
-      {map}
-      <div className={`relative z-10 -mt-3 flex-none overflow-y-auto rounded-t-2xl bg-surface shadow-[0_-2px_12px_rgb(0_0_0/.14)] ${open ? 'h-[74%]' : 'h-[48%]'}`}>
-        <button type="button" aria-expanded={open} aria-label={open ? '목록 접기' : '목록 펼치기'} onClick={() => setOpen((v) => !v)} className="sticky top-0 z-10 grid h-6 w-full place-items-center bg-surface">
+      <div className="tj-home-map absolute inset-x-0 top-0 flex flex-col">{map}</div>
+      <div className="tj-home-sheet absolute inset-x-0 bottom-0 z-10 overflow-y-auto rounded-t-2xl bg-surface shadow-[0_-2px_12px_rgb(0_0_0/.14)]">
+        <button type="button" aria-expanded={open} aria-label={open ? '목록 접기' : '목록 펼치기'} onClick={toggle} {...handlers} className="sticky top-0 z-10 grid h-6 w-full cursor-grab touch-none place-items-center bg-surface active:cursor-grabbing">
           <span className="h-1 w-9 rounded-full bg-line-strong" aria-hidden="true" />
         </button>
-        <div className="-mt-3">{panel}</div>
+        <div {...handlers} className="-mt-3 touch-none select-none">{head}</div>
+        {body}
       </div>
     </div>
   )
