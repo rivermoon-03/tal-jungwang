@@ -9,7 +9,7 @@ GBIS `crowded` 가 현장과 어긋나는 조합이 있다. 시흥1 하교는 �
 보정이 실제로 값을 올린 경우에만 `estimated=True` 를 돌려주고, 화면이 출처를 구분해
 표기한다. `reason` 은 DB에서 NOT NULL 이라 왜 넣었는지가 남는다.
 
-설계: docs/superpowers/specs/2026-08-02-bus-crowding-thresholds-design.md §5
+설계: docs/decisions/0005-crowding-ratio.md
 """
 from __future__ import annotations
 

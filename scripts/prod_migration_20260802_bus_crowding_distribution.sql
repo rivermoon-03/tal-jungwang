@@ -1,4 +1,4 @@
--- 혼잡도 표시 기준 재설계 (docs/superpowers/specs/2026-08-02-bus-crowding-thresholds-design.md)
+-- 혼잡도 표시 기준 재설계 (docs/decisions/0005-crowding-ratio.md)
 --
 -- 1. bus_crowding_stats 에 등급별 표본 수(c1..c4) 추가
 --    표시 기준을 avg_crowded 에서 "혼잡(>=3) 비율"로 바꾸기 위한 분포. 평균은 하한이

@@ -39,7 +39,7 @@ SAFETY_MAX_SEC = 150
 def apply_safety_margin(raw_sec: int | None) -> int | None:
     """realtime arrive_in_seconds에 보수 마진 적용. None/0/음수는 통과.
 
-    정책 결정은 docs/superpowers/specs/2026-05-14-bus-arrival-conservative-margin-design.md
+    정책 결정은 docs/decisions/0001-bus-safety-margin.md
     의 §3.3 참조 — 1주 운영 후 SAFETY_RATIO 조정 가능.
     """
     if raw_sec is None or raw_sec <= 0:
@@ -410,7 +410,7 @@ async def _realtime_routes_at_stop(db: AsyncSession, stop_id: int) -> list[BusRo
 
     수집기(`bus_collector._load_realtime_stations`)와 같은 테이블·같은 조건을 본다.
     노선에 `gbis_route_id`가 있다는 사실만으로 실시간 가능으로 판정하면 승차점별
-    정보 종류를 표현할 수 없다(docs/2026-08-01-bus-data-source-audit.md).
+    정보 종류를 표현할 수 없다(docs/decisions/0004-realtime-target-per-stop.md).
 
     `bus_stop_routes`가 아니라 target 을 기준으로 삼는 이유: 3400 이마트 승차처럼
     실시간 관측 대상으로 등록됐지만 stop-route 링크가 없는 조합이 있고, 수집기가

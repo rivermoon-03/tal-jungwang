@@ -4,7 +4,7 @@
 실시간 노선을 판정해야 한다. 그러지 않으면 3400 시흥터미널 승차, 6502 이마트 승차처럼
 해당 정류장에 시간표만 있는 노선이 `arrive_in_seconds=None` 실시간 항목으로 나가고,
 같은 정류장의 시간표는 중복 방지 필터에 걸려 응답에서 통째로 사라진다.
-(docs/2026-08-01-bus-data-source-audit.md "현재 구현의 오류" §5)
+(docs/decisions/0004-realtime-target-per-stop.md)
 """
 
 import json

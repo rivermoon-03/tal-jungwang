@@ -1,7 +1,5 @@
 """bus_history_preview 응답의 realtime_eta / predicted_eta 단위 테스트.
 
-스펙: docs/superpowers/specs/2026-05-16-bus-history-sheet-eta-card-design.md
-
 `_compute_realtime_eta` / `_compute_predicted_eta` 두 헬퍼를 직접 호출해
 시나리오를 검증한다.
 

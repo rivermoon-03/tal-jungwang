@@ -1,6 +1,6 @@
 -- 2026-08-03 정확도 배치 마이그레이션
 -- A4 ETA 자가 채점(bus_eta_samples · bus_eta_accuracy) + A5 지하철 도착 이력(subway_arrival_history)
--- 근거: docs/2026-08-03-research-batch-implementation.md
+-- 근거: 2026-08-03 리서치 일괄 적용 기록(git 이력)
 -- 적용: 프로덕션 DB에 수동 실행. 순수 additive — 기존 테이블 무변경, 롤백은 DROP TABLE 3개.
 
 BEGIN;
