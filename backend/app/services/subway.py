@@ -103,7 +103,7 @@ async def get_next(db: AsyncSession, d: date, now_time: time) -> dict:
     자정 후 첫 운행 열차(예: 00:01) 가 23시대 사용자에게 보이지 않던 버그 수정:
       - 시간대를 KST 로 명시 (이전엔 UTC 부여, KST 입력 시각과 mismatch).
       - 문자열 사전순 비교 (`"23:55" <= "00:01"`) 제거 — 자정 wraparound 미고려.
-      - 늦은 밤(20시 이후)에 조회한 새벽(4시 이전) 출발은 다음날로 보정.
+      - 04시 이후에 조회한 새벽(4시 이전) 출발은 다음날로 보정.
       - 자정 보정 후 entries 순서가 깨질 수 있으므로 후보를 전부 모은 뒤
         diff 오름차순으로 정렬해 방향별 첫 2개 선택.
     """
@@ -126,8 +126,8 @@ async def get_next(db: AsyncSession, d: date, now_time: time) -> dict:
 
         dep_time = time.fromisoformat(e["departure_time"])
         depart_dt = datetime.combine(d, dep_time, tzinfo=_KST)
-        # 자정 후 출발(예: 00:01)이고 현재가 늦은 밤(>=20시)이면 다음날로 보정.
-        if dep_time.hour < 4 and now_time.hour >= 20:
+        # 04시 이전 출발(예: 00:01)은 전날 운행의 끝이라 04시 이후에는 다음날로 본다.
+        if dep_time.hour < 4 and now_time.hour >= 4:
             depart_dt += timedelta(days=1)
 
         diff_sec = int((depart_dt - now_dt).total_seconds())

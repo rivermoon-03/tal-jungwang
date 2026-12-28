@@ -485,7 +485,10 @@ async def test_막차_이후에는_내일_첫차를_붙인다():
 async def test_첫차_전에는_오늘_첫차를_붙인다():
     """자정 직후는 '끝났다'가 아니라 '아직 안 시작했다' — 첫차가 오늘이다."""
     now = datetime.now(_KST).replace(hour=0, minute=30, second=0, microsecond=0)
-    db = _db_returning([], [], [(20, time(6, 12), time(21, 48))])
+    # 04시 전에는 어제 운행 시간대를 먼저 보고, 오늘 첫차를 따로 조회한다.
+    db = _db_returning(
+        [], [], [(20, time(6, 12), time(21, 48))], [(20, time(6, 12))]
+    )
 
     result = await _run_get_arrivals(db, realtime_routes=[_route(20, "시흥1")], now=now)
 

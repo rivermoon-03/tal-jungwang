@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { groupByHour } from '../transit/format'
+import { departures, groupByHour } from '../transit/format'
 
 /**
  * 시간표 공용 줄. times: "HH:MM" 목록, nowMin: 자정 기준 지금 분.
- * tagOf(raw) 로 분 옆 한 글자(종착역, 회차)를 붙인다. lastRaw 는 막차.
+ * tagOf(raw) 로 분 옆 한 글자(종착역, 회차)를 붙인다.
  */
-export default function HourRows({ times, nowMin, tagOf, lastRaw }) {
+export default function HourRows({ times, nowMin, tagOf }) {
   const rows = groupByHour(times)
-  const nextTotal = rows.flatMap((r) => r.mins).map((m) => m.total).filter((t) => t >= nowMin).sort((a, b) => a - b)[0]
+  const { now, next: nextRaw, last: lastRaw } = departures(times, nowMin)
   const nowRef = useRef(null)
 
   // scrollIntoView 는 overflow: hidden 인 바깥 요소까지 밀어 헤더를 화면 밖에 가둔다. 스크롤 영역(main)만 움직인다.
@@ -21,7 +21,7 @@ export default function HourRows({ times, nowMin, tagOf, lastRaw }) {
 
   if (!rows.length) return <p className="px-1 py-6 text-f15 text-ink-2">이 날은 운행하지 않아요</p>
 
-  const nowHour = Math.floor(nowMin / 60)
+  const nowHour = Math.floor(now / 60)
   return (
     <div className="tj-cv-auto">
       {rows.map(({ hour, mins }) => {
@@ -33,12 +33,12 @@ export default function HourRows({ times, nowMin, tagOf, lastRaw }) {
             className={`flex gap-3 border-b border-line-soft py-2.5 ${isNowRow ? '-mx-2 rounded-xl bg-surface-2 px-2' : ''}`}
           >
             <b className={`w-8 flex-none pt-1 text-f16 tabular-nums ${hour < nowHour ? 'text-mute-2' : 'text-ink'}`}>
-              {String(hour).padStart(2, '0')}
+              {String(hour % 24).padStart(2, '0')}
             </b>
             <div className="flex flex-wrap gap-x-1.5 gap-y-1 text-f16 tabular-nums">
               {[...mins].sort((a, b) => a.min - b.min).map(({ min, total, raw }) => {
-                const past = total < nowMin
-                const next = total === nextTotal
+                const past = total < now
+                const next = raw === nextRaw
                 const last = raw === lastRaw
                 const tag = tagOf?.(raw)
                 const cls = next

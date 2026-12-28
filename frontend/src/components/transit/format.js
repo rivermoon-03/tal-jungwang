@@ -27,16 +27,42 @@ export function clockToMinutes(hhmm) {
   return h * 60 + m
 }
 
+// 04시 이전 출발은 전날 운행의 끝이다. 백엔드(push_notifier, bus, subway)와 같은 경계다.
+const SERVICE_DAY_START_MIN = 4 * 60
+const DAY_MIN = 24 * 60
+
+/** "HH:MM" → 운행일 기준 분. 00:30 은 1470 이 되어 23:50 뒤에 온다. */
+export function serviceMinutes(hhmm) {
+  const m = clockToMinutes(hhmm)
+  return m != null && m < SERVICE_DAY_START_MIN ? m + DAY_MIN : m
+}
+
+/**
+ * 하루 시간표에서 다음 출발과 막차. nowMin 은 자정 기준 지금 분이다.
+ * 자정 뒤에는 전날 운행이 남아 있으면 그 운행을, 다 끝났으면 오늘 첫차를 다음으로 본다.
+ */
+export function departures(times, nowMin) {
+  const list = (times ?? [])
+    .map((raw) => ({ raw, total: serviceMinutes(raw) }))
+    .filter((x) => x.total != null)
+    .sort((a, b) => a.total - b.total)
+  const late = nowMin + DAY_MIN
+  const isLateNight = nowMin >= 0 && nowMin < SERVICE_DAY_START_MIN && list.some((x) => x.total >= late)
+  const now = isLateNight ? late : nowMin
+  const next = list.find((x) => x.total >= now)
+  return { now, next: next?.raw ?? null, wait: next ? next.total - now : null, last: list.at(-1)?.raw ?? null }
+}
+
 export function nowMinutes(now = new Date()) {
   const kst = new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60_000)
   return kst.getHours() * 60 + kst.getMinutes()
 }
 
-/** "HH:MM" 목록 → [{ hour, mins: [mm] }] (시간 순) */
+/** "HH:MM" 목록 → [{ hour, mins: [mm] }] (운행 순. 자정 뒤는 hour 24 부터) */
 export function groupByHour(times) {
   const map = new Map()
   for (const t of times ?? []) {
-    const m = clockToMinutes(t)
+    const m = serviceMinutes(t)
     if (m == null) continue
     const hour = Math.floor(m / 60)
     if (!map.has(hour)) map.set(hour, [])

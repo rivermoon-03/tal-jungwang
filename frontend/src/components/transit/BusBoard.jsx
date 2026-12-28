@@ -9,7 +9,7 @@ import Freshness from '../kit/Freshness'
 import { Skeleton } from '../kit/bits'
 import StopSheet from './StopSheet'
 import { buildBusRows, destKey, destKeysOf } from './busRows'
-import { clockToMinutes, nowMinutes } from './format'
+import { departures, nowMinutes } from './format'
 import { todayKstDateString } from '../../utils/academicCalendar'
 
 export default function BusBoard() {
@@ -144,9 +144,7 @@ function ScheduleOnly({ conf }) {
 
 function ScheduleRow({ route, display, category }) {
   const { data, loading } = useBusTimetableByRoute(route, { category, date: todayKstDateString() })
-  const nowMin = nowMinutes()
-  const next = (data?.times ?? []).find((x) => (clockToMinutes(x) ?? -1) >= nowMin)
-  const wait = next ? clockToMinutes(next) - nowMin : null
+  const { next, wait } = departures(data?.times, nowMinutes())
   return (
     <li className="border-b border-line-soft last:border-0">
       <button
