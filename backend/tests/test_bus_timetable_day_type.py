@@ -111,3 +111,15 @@ async def test_get_timetable_by_route_number_threads_day_type():
         )
 
     assert captured["day_type"] == "sunday"
+
+
+@pytest.mark.asyncio
+async def test_get_timetable_uses_sunday_on_weekday_holiday():
+    """2027-01-01(금)은 신정이라 weekday 가 아니라 sunday 시간표를 읽는다."""
+    from app.services import bus as bus_mod
+
+    cached = AsyncMock(return_value={"schedule_type": "sunday"})
+    with patch.object(bus_mod, "get_cached_json", cached):
+        await bus_mod.get_timetable(MagicMock(), 1, date(2027, 1, 1))
+
+    cached.assert_awaited_once_with("bus:timetable:1:sunday:all")

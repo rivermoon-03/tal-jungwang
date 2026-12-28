@@ -27,7 +27,7 @@ async def test_warm_bus_timetables_warms_each_combo_and_all_variant():
     db = _db_with_combos([(1, 10), (1, 11), (2, 10)])
 
     with patch("app.services.bus.get_timetable", new=AsyncMock()) as gt, patch(
-        "app.services.bus._day_type", return_value="weekday"
+        "app.core.calendar.get_day_type", return_value="weekday"
     ):
         warmed = await cache_warmer.warm_bus_timetables(db)
 
@@ -50,7 +50,7 @@ async def test_warm_bus_timetables_isolates_per_combo_failure():
             raise RuntimeError("GBIS down")
 
     with patch("app.services.bus.get_timetable", new=AsyncMock(side_effect=_boom)), patch(
-        "app.services.bus._day_type", return_value="weekday"
+        "app.core.calendar.get_day_type", return_value="weekday"
     ):
         warmed = await cache_warmer.warm_bus_timetables(db)
 

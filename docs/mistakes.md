@@ -17,6 +17,9 @@
   원인: 공용 `get_day_type`로 일원화했으나 `subway_timetable_entries`는 `saturday` 시드 0건 / `sunday` 476건. 도메인 시드 전제를 안 봄.
 - **`500f895`** — 공휴일 명칭이 영어로 표시. 원인: `country_holidays("KR")` 기본 언어가 영어 → `language='ko'` 강제.
 
+- **2026-12** — 버스만 공휴일에 평일 시간표를 보여줌(2027-01-01 신정에 3400 하교 43편, 휴일 시간표는 37편).
+  원인: `bus.py`, `bus_collector.py`, 화면 두 곳이 요일만 보는 판정을 따로 들고 있었음. 서버는 `get_day_type`, 화면은 `date` 로 물어 서버가 준 `schedule_type` 을 쓴다.
+
 **방지책**
 - 시각 비교/diff는 **무조건 tz-aware `datetime`**. 문자열 비교 금지.
 - 모든 시각 I/O에 `ZoneInfo("Asia/Seoul")` 명시. KST 값에 UTC tzinfo 부여 패턴 금지.
