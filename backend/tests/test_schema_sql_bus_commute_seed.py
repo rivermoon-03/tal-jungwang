@@ -25,8 +25,10 @@ def test_schema_sql_seeds_bus_information_sources():
     # 승차점 행으로 바꾼 것이라 개수가 늘지 않는다).
     # prod_migration_20260910_remove_origin_realtime_source.sql 이 그중 3400 기점
     # 관측 1행을 되돌려 23행이 됐다.
+    # prod_migration_20261229_5602_boarding_stop.sql 이 구로행 5602 의 실시간 출처를
+    # 지워 22행이 됐다.
     assert "INSERT INTO bus_information_sources" in SCHEMA_SQL
-    assert SCHEMA_SQL.count("INSERT INTO bus_information_sources (id,") == 23
+    assert SCHEMA_SQL.count("INSERT INTO bus_information_sources (id,") == 22
 
 
 def test_schema_sql_seeds_bus_realtime_targets():
@@ -48,7 +50,7 @@ def test_schema_sql_bus_stops_sequence_covers_prod_migration_20260801_stops():
     # 로 id 18, 19에 추가됐다. bus_stops_id_seq가 옛 값 17에 머물러 있으면
     # schema.sql로 새로 만든 DB에서 다음 정류장 INSERT가 PK 충돌을 낸다.
     assert "INSERT INTO bus_stops (id, name, gbis_station_id, lat, lng, sub_name) VALUES (18, '시흥시청역(서울방향)', '224000538'" in SCHEMA_SQL
-    assert "INSERT INTO bus_stops (id, name, gbis_station_id, lat, lng, sub_name) VALUES (19, '이마트(반대편)', '224000567'" in SCHEMA_SQL
+    assert "INSERT INTO bus_stops (id, name, gbis_station_id, lat, lng, sub_name) VALUES (19, '이마트', '224000567'" in SCHEMA_SQL
     assert "SELECT pg_catalog.setval('bus_stops_id_seq', 19, true);" in SCHEMA_SQL
     assert "SELECT pg_catalog.setval('bus_stops_id_seq', 17, true);" not in SCHEMA_SQL
 
@@ -107,12 +109,11 @@ def test_schema_sql_reflects_20260909_realtime_at_boarding_stops_migration():
     # 화면에 쓰는 실시간 출처에 하류 관측은 남지 않는다.
     assert not [row for row in sources if "'downstream_arrival'" in row]
 
-    # context 5=3400, 7=3401, 9=5602, 10=6502 (전부 하교 서울 방면)
+    # context 5=3400, 7=3401, 10=6502 (전부 하교 서울 방면)
     # stop 17=시흥터미널, 2=이마트
     expected = [
         "2, 5, 'realtime', 'boarding_arrival', 2,",     # 3400 이마트 승차
         "34, 7, 'realtime', 'boarding_arrival', 2,",    # 3401
-        "35, 9, 'realtime', 'boarding_arrival', 2,",    # 5602
         "36, 10, 'realtime', 'boarding_arrival', 2,",   # 6502, 예전엔 관측 자체가 없었다
     ]
     for row in expected:
@@ -121,13 +122,29 @@ def test_schema_sql_reflects_20260909_realtime_at_boarding_stops_migration():
     targets = _seeded(
         "bus_realtime_targets", "id, bus_route_id, bus_stop_id, travel_direction, enabled"
     )
-    # route 1=3400, 7=3401, 11=5602, 6=6502
-    for row in ["16, 1, 17,", "17, 7, 2,", "18, 11, 2,", "19, 6, 2,"]:
+    # route 1=3400, 7=3401, 6=6502
+    for row in ["16, 1, 17,", "17, 7, 2,", "19, 6, 2,"]:
         assert any(t.startswith(row) and t.endswith("true") for t in targets), row
 
     # 하류 관측 대상(stop 18)은 꺼져 있어야 한다 — 폴링 한 건이 줄어든다.
     for row in ["5, 7, 18,", "6, 11, 18,"]:
         assert any(t.startswith(row) and t.endswith("false") for t in targets), row
+
+
+def test_schema_sql_reflects_20261229_5602_boarding_stop_migration():
+    """구로행 5602 는 이마트 25174(stop 19) 에서 출발하고 25173(stop 2) 은 시흥터미널행이다."""
+    timetable = _seeded(
+        "bus_timetable_entries", "id, route_id, stop_id, day_type, departure_time, note"
+    )
+    outbound_stops = {row.split(", ")[2] for row in timetable if row.split(", ")[1] == "11"}
+    assert outbound_stops == {"19"}
+
+    targets = _seeded(
+        "bus_realtime_targets", "id, bus_route_id, bus_stop_id, travel_direction, enabled"
+    )
+    at_25173 = {t.split(", ")[1] for t in targets if t.split(", ")[2] == "2" and t.endswith("true")}
+    assert "12" in at_25173
+    assert "11" not in at_25173
 
 
 def test_schema_sql_reflects_20260910_remove_origin_realtime_source_migration():
