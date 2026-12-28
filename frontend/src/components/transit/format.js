@@ -45,6 +45,13 @@ export function pickTable(today, previous, nowMin) {
   return { times: today ?? [], now: nowMin, isPrevious: false }
 }
 
+/** 기다리는 시간. 한 시간이 넘으면 시간으로 나눠 적는다. */
+export function waitLabel(min) {
+  if (min < 60) return `${min}분 뒤`
+  const rest = min % 60
+  return `${Math.floor(min / 60)}시간${rest ? ` ${rest}분` : ''} 뒤`
+}
+
 /** 남은 출발 시각. now 는 운행일 기준 분이다. */
 export function upcoming(times, now, limit = 2) {
   return (times ?? [])

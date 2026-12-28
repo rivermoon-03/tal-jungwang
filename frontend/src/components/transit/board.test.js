@@ -57,6 +57,14 @@ describe('buildBoard', () => {
   })
 })
 
+it('첫차 전이라 GBIS 가 빈 목록을 주면 서는 노선과 시간표의 행선지를 채운다', () => {
+  const early = { realtime_available: true, routes: [], departures: [{ route_no: '5602', times: ['05:30'] }] }
+  const { down, rows, quiet } = buildBoard(early, { nowMin: at(4, 30), known, fallbackRoutes: ['5602', '시흥33'] })
+  expect(down).toBe(false)
+  expect(rows[0]).toMatchObject({ route: '5602', main: '05:30', dest: '구로디지털단지역' })
+  expect(quiet.map((r) => r.route)).toEqual(['시흥33'])
+})
+
 it('종점 이름을 줄이고 모르는 이름은 그대로 둔다', () => {
   expect(destLabel('한국공학대학교.시흥터미널')).toBe('시흥터미널')
   expect(destLabel('정왕동버스차고지')).toBe('정왕동버스차고지')

@@ -1,4 +1,5 @@
 import { DAY_MIN, minutesLabel, serviceMinutes, stopsLabel, upcoming } from './format'
+import { ORIGIN } from './routeInfo'
 
 // GBIS 의 긴 종점 이름을 사람들이 부르는 이름으로 줄인다.
 const DEST_ALIAS = [
@@ -70,7 +71,7 @@ export function buildBoard(board, { nowMin, ageSec = 0, known, fallbackRoutes = 
   const timetable = new Map(departuresOf(board, nowMin).map((d) => [d.route, d]))
   const realtime = down ? [] : board.routes
   const seen = new Set(realtime.map((r) => r.route_no))
-  const missing = [...new Set([...timetable.keys(), ...(down ? fallbackRoutes : [])])]
+  const missing = [...new Set([...timetable.keys(), ...(realtime.length ? [] : fallbackRoutes)])]
     .filter((no) => !seen.has(no))
     .map((no) => ({ route_no: no, destination: null, stop_seq: null, buses: [] }))
 
@@ -80,7 +81,8 @@ export function buildBoard(board, { nowMin, ageSec = 0, known, fallbackRoutes = 
       key: `${r.route_no}:${r.stop_seq ?? ''}`,
       route: r.route_no,
       seq: r.stop_seq,
-      dest: destLabel(r.destination),
+      // 운행 시간 전에는 GBIS 가 행선지를 주지 않는다. 시간표가 있는 노선은 기점의 반대쪽 끝으로 간다.
+      dest: destLabel(r.destination) ?? (timetable.has(r.route_no) ? (ORIGIN[r.route_no]?.[1] ?? null) : null),
       ...(buses.length
         ? liveRow(buses)
         : timetable.has(r.route_no)
