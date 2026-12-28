@@ -1,11 +1,17 @@
 /**
- * cafeteriaVenues.js — 한국공학대학교 교내 매점/식당 운영 정보 (16곳)
+ * cafeteriaVenues.js — 한국공학대학교 교내 매점/식당 운영 정보
+ *
+ * 영업시간 출처(2026-12-29 확인)
+ *   생활관 식당 및 카페: https://dorm.tukorea.ac.kr/dorm/2657/subview.do
+ *   산학융합관 기타시설: https://tukbic.tukorea.ac.kr/facility/etc.hs
+ *   토마토도시락 매장 안내(산기대점)
+ * 두 곳의 시간이 다르면 겹치는 시간만 적고 hoursNote 를 단다.
  *
  * venue shape (신형):
  *   {
  *     id:         string,                     // 영문 슬러그
  *     name:       string,
- *     building:   'TIP'|'E동'|'중앙도서관',
+ *     building:   'TIP'|'E동'|'중앙도서관'|'산학융합관',
  *     floor:      'B1'|'1F'|'2F',
  *     category:   '한식'|'분식'|'중식'|'양식'|'패스트푸드'|'카페'|'편의점',
  *     is24h?:     boolean,
@@ -16,6 +22,9 @@
  *     },
  *     menu?:      string[],
  *     note?:      string,
+ *     hoursNote?: string,                     // 영업시간 옆에 붙이는 단서
+ *     biweekly?:  { semester, vacation },     // 격주로 여는 주말의 시간. schedule 에는 넣지 않는다
+ *     room?, phone?: string,
  *   }
  *
  * 하위 호환 필드 (CafeteriaVenues.jsx RestaurantCard / SimpleVenueCard가 사용):
@@ -32,6 +41,8 @@ function loc(building, floor) {
   return floor ? `${building} ${floor}` : building
 }
 
+const HOURS_DIFFER = '학교 안내마다 시간이 달라서 확실한 시간만 적었어요'
+
 // ── 학식 (한식) ───────────────────────────────────────────────
 export const RESTAURANTS = [
   {
@@ -42,7 +53,7 @@ export const RESTAURANTS = [
     location: loc('TIP', 'B1'),
     category: '한식',
     catLabel: '식당',
-    closedDays: ['sunday'],
+    closedDays: ['sunday', 'holiday'],
     schedule: {
       semester: {
         weekday: [
@@ -150,19 +161,20 @@ export const FOOD_COURT = [
     closedDays: ['saturday', 'sunday', 'holiday'],
     schedule: {
       semester: {
-        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '20:00' }],
         saturday: [],
         sunday: [],
       },
       vacation: {
-        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '19:30' }],
         saturday: [],
         sunday: [],
       },
     },
-    hours: [{ start: '10:00', end: '20:00' }],
+    hours: [{ start: '11:00', end: '20:00' }],
     menu: ['한식뷔페', '국밥', '순대국', '칼국수', '맥주'],
     note: '한식뷔페',
+    hoursNote: HOURS_DIFFER,
     closedNote: '주말·공휴일 휴무',
   },
   {
@@ -189,8 +201,8 @@ export const FOOD_COURT = [
     },
     hours: [{ start: '11:00', end: '20:00' }],
     menu: ['김밥', '라면', '떡볶이'],
-    note: '격주 운영',
-    closedNote: '주말격주',
+    biweekly: { semester: '11:00~20:00', vacation: '11:00~19:00' },
+    closedNote: '주말은 격주로 열어요',
   },
   {
     id: 'new-beijing',
@@ -200,22 +212,23 @@ export const FOOD_COURT = [
     location: loc('TIP', 'B1'),
     category: '중식',
     catLabel: '중식',
-    closedDays: ['saturday'],
+    closedDays: [],
     schedule: {
       semester: {
         weekday: [{ type: '운영', start: '11:00', end: '20:00' }],
         saturday: [],
-        sunday: [{ type: '운영', start: '11:00', end: '20:00' }],
+        sunday: [],
       },
       vacation: {
-        weekday: [{ type: '운영', start: '11:00', end: '20:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '19:00' }],
         saturday: [],
-        sunday: [{ type: '운영', start: '11:00', end: '20:00' }],
+        sunday: [],
       },
     },
     hours: [{ start: '11:00', end: '20:00' }],
     menu: ['짜장', '짬뽕', '볶음밥', '덮밥', '탕수육'],
-    closedNote: '토요일 휴무',
+    biweekly: { semester: '11:00~19:00', vacation: '11:00~19:00' },
+    closedNote: '주말은 격주로 열어요',
   },
   {
     id: 'beijing-malatang',
@@ -258,15 +271,15 @@ export const FOOD_COURT = [
         sunday: [],
       },
       vacation: {
-        weekday: [{ type: '운영', start: '11:00', end: '20:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '19:00' }],
         saturday: [],
         sunday: [],
       },
     },
     hours: [{ start: '11:00', end: '20:00' }],
     menu: ['오믈렛', '볶음밥', '덮밥류'],
-    note: '격주 운영',
-    closedNote: '주말격주',
+    biweekly: { semester: '11:00~20:00', vacation: '11:00~19:00' },
+    closedNote: '주말은 격주로 열어요',
   },
   {
     id: 'olive-green',
@@ -279,18 +292,19 @@ export const FOOD_COURT = [
     closedDays: ['saturday', 'sunday', 'holiday'],
     schedule: {
       semester: {
-        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '20:00' }],
         saturday: [],
         sunday: [],
       },
       vacation: {
-        weekday: [{ type: '운영', start: '10:00', end: '14:00' }],
+        weekday: [{ type: '운영', start: '11:00', end: '14:00' }],
         saturday: [],
         sunday: [],
       },
     },
-    hours: [{ start: '10:00', end: '20:00' }],
+    hours: [{ start: '11:00', end: '20:00' }],
     menu: ['돈까스', '볶음밥', '호프'],
+    hoursNote: HOURS_DIFFER,
     closedNote: '주말·공휴일 휴무',
   },
   {
@@ -317,7 +331,62 @@ export const FOOD_COURT = [
     hours: [{ start: '10:30', end: '21:00' }],
     closedNote: '연중무휴',
   },
-
+  {
+    id: 'tomato-dosirak',
+    name: '토마토도시락',
+    building: '산학융합관',
+    floor: '1F',
+    room: '136호',
+    location: loc('산학융합관', '1F'),
+    category: '한식',
+    catLabel: '도시락',
+    closedDays: ['sunday'],
+    schedule: {
+      semester: {
+        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        saturday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        sunday: [],
+      },
+      vacation: {
+        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        saturday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        sunday: [],
+      },
+    },
+    hours: [{ start: '10:00', end: '20:00' }],
+    menu: ['도시락', '덮밥', '찌개'],
+    phone: '031-8041-1220',
+    hoursNote: HOURS_DIFFER,
+    closedNote: '일요일 휴무',
+  },
+  {
+    id: 'nadri-gimbap',
+    name: '나드리김밥',
+    building: '산학융합관',
+    floor: '1F',
+    room: '135호',
+    location: loc('산학융합관', '1F'),
+    category: '분식',
+    catLabel: '분식',
+    closedDays: [],
+    schedule: {
+      semester: {
+        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        saturday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        sunday: [{ type: '운영', start: '10:00', end: '20:00' }],
+      },
+      vacation: {
+        weekday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        saturday: [{ type: '운영', start: '10:00', end: '20:00' }],
+        sunday: [{ type: '운영', start: '10:00', end: '20:00' }],
+      },
+    },
+    hours: [{ start: '10:00', end: '20:00' }],
+    menu: ['김밥', '분식'],
+    phone: '031-319-9295',
+    hoursNote: '산학융합관 식당 공통 시간이에요',
+    closedNote: '매일 운영',
+  },
 ]
 
 // ── 카페 ─────────────────────────────────────────────────────
@@ -338,7 +407,7 @@ export const CAFES = [
         sunday: [{ type: '운영', start: '12:00', end: '18:00' }],
       },
       vacation: {
-        weekday: [{ type: '운영', start: '08:30', end: '20:30' }],
+        weekday: [{ type: '운영', start: '11:00', end: '18:00' }],
         saturday: [{ type: '운영', start: '12:00', end: '18:00' }],
         sunday: [{ type: '운영', start: '12:00', end: '18:00' }],
       },
@@ -346,6 +415,7 @@ export const CAFES = [
     hours: [{ start: '08:30', end: '20:30' }],
     menu: ['베이커리', '디저트', '커피'],
     note: '베이커리',
+    hoursNote: HOURS_DIFFER,
   },
   {
     id: 'cafe-tospia',
@@ -364,7 +434,7 @@ export const CAFES = [
       },
       vacation: {
         weekday: [{ type: '운영', start: '10:00', end: '19:00' }],
-        saturday: [],
+        saturday: [{ type: '운영', start: '10:00', end: '15:00' }],
         sunday: [],
       },
     },
@@ -384,13 +454,13 @@ export const CAFES = [
     schedule: {
       semester: {
         weekday: [{ type: '운영', start: '09:00', end: '20:00' }],
-        saturday: [{ type: '운영', start: '09:00', end: '20:00' }],
-        sunday: [{ type: '운영', start: '09:00', end: '20:00' }],
+        saturday: [{ type: '운영', start: '11:00', end: '18:00' }],
+        sunday: [{ type: '운영', start: '11:00', end: '18:00' }],
       },
       vacation: {
         weekday: [{ type: '운영', start: '09:00', end: '18:30' }],
-        saturday: [{ type: '운영', start: '09:00', end: '18:30' }],
-        sunday: [{ type: '운영', start: '09:00', end: '18:30' }],
+        saturday: [{ type: '운영', start: '11:00', end: '18:00' }],
+        sunday: [{ type: '운영', start: '11:00', end: '18:00' }],
       },
     },
     hours: [{ start: '09:00', end: '20:00' }],
@@ -490,8 +560,8 @@ export const VENUE_GROUPS = [
   { key: '편의점',  label: '편의점',  venues: CONVENIENCE },
 ]
 
-// ── 건물별 그룹 (순서 보장: TIP → E동 → 중앙도서관) ──────────────
-export const BUILDING_ORDER = ['TIP', 'E동', '중앙도서관']
+// ── 건물별 그룹 (순서 보장) ──────────────
+export const BUILDING_ORDER = ['TIP', 'E동', '산학융합관', '중앙도서관']
 
 export const BUILDING_GROUPS = BUILDING_ORDER.map((building) => ({
   key: building,
