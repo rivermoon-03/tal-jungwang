@@ -6,7 +6,7 @@ class BoardBus(BaseModel):
     stops_away: int | None = None
     crowded: int | None = None
     crowded_estimated: bool = False
-    seats: int = -1  # -1 정보 없음, 0 만석
+    seats: int = -1  # -1 정보 없음(좌석을 세지 않는 노선 포함), 0 만석
     plate: str | None = None
 
 

@@ -12,7 +12,7 @@ vi.mock('../../hooks/useTransit', () => ({
 
 import { StopRows } from './StopCard'
 
-const bus = (seconds, extra) => ({ seconds, stops_away: 2, crowded: 3, seats: 0, plate: '3289', ...extra })
+const bus = (seconds, extra) => ({ seconds, stops_away: 2, crowded: 3, seats: -1, plate: '3289', ...extra })
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T17:20:00+09:00'), toFake: ['Date'] })
@@ -23,7 +23,7 @@ it('도착 순서대로 노선을 보여주고 노선 화면으로 이어진다'
   api.board = {
     realtime_available: true,
     routes: [
-      { route_no: '20-1', destination: '정왕역', stop_seq: 137, buses: [bus(700, { crowded: 1, seats: -1 })] },
+      { route_no: '20-1', destination: '정왕역', stop_seq: 137, buses: [bus(700, { crowded: 1 })] },
       { route_no: '시흥33', destination: '시흥시청역', stop_seq: 26, buses: [bus(200)] },
       { route_no: '11-A', destination: '배곧sk뷰.호반베르디움1차', stop_seq: 42, buses: [] },
       { route_no: '11-B', destination: '배곧', stop_seq: 26, buses: [bus(400)] },
@@ -34,12 +34,29 @@ it('도착 순서대로 노선을 보여주고 노선 화면으로 이어진다'
   const links = screen.getAllByRole('link')
   expect(links[0]).toHaveTextContent('시흥33')
   expect(links[0]).toHaveTextContent('3분혼잡')
-  expect(links[0]).toHaveTextContent('만석')
   expect(links[0]).toHaveAttribute('href', `/transit/bus/${encodeURIComponent('시흥33')}?stop=25701&seq=26`)
   expect(screen.getByRole('link', { name: '11-A' })).toBeInTheDocument()
   expect(screen.queryByText('11-B')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '다른 노선 1개 보기' }))
   expect(screen.getByText('11-B')).toBeInTheDocument()
+})
+
+it('좌석 수는 좌석을 세는 버스에만 적는다', () => {
+  api.board = {
+    realtime_available: true,
+    routes: [
+      { route_no: '5200', destination: '시흥우체국', stop_seq: 1, buses: [bus(200, { seats: 0 })] },
+      { route_no: '6502', destination: '사당역', stop_seq: 1, buses: [bus(400, { seats: 18 })] },
+      { route_no: '시흥1', destination: '거모동', stop_seq: 1, buses: [bus(600)] },
+    ],
+    departures: [],
+  }
+  render(<StopRows stop={getStop('25174')} />)
+  const [full, some, city] = screen.getAllByRole('link')
+  expect(full).toHaveTextContent('만석')
+  expect(some).toHaveTextContent('18석')
+  expect(city).toHaveTextContent('시흥1')
+  expect(city).not.toHaveTextContent('석')
 })
 
 it('실시간을 못 받으면 이유를 알리고 시간표를 남긴다', () => {
