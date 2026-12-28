@@ -102,7 +102,7 @@
 **방지책**
 - `.env.*` 와일드카드 + `!.env.example` allow-list를 초기부터 적용.
 - pre-commit secret 스캔(gitleaks/trufflehog). `.env.from.*` 류 파일명 명시 차단.
-- 클라이언트 노출 키(`VITE_KAKAO_JS_APP_KEY`)는 카카오 콘솔에서 도메인 화이트리스트 필수.
+- 클라이언트에 노출되는 키를 쓰게 되면 발급처에서 도메인을 제한한다. 지금 지도는 키가 없다(0007).
 
 ---
 

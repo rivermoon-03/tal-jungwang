@@ -3,8 +3,8 @@
  * 날짜는 항상 고정된 `now`/이벤트를 넘겨 오늘 날짜에 의존하지 않게 한다.
  *
  * 결함 #34: 기본 뷰가 거대한 월간 그리드였던 것을 주간 스트립 1줄로 낮췄다
- * (탭: "이번 주"(기본)/"월 전체보기"). 월간 그리드 관련 테스트는 먼저
- * "월 전체보기" 탭으로 전환한 뒤 검증한다.
+ * (탭: "이번 주"(기본)/"한 달"). 월간 그리드 관련 테스트는 먼저
+ * "한 달" 탭으로 전환한 뒤 검증한다.
  */
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
@@ -21,10 +21,10 @@ const EVENTS = [
 
 // 월간 그리드로 전환하는 헬퍼.
 function switchToMonth() {
-  fireEvent.click(screen.getByRole('tab', { name: '월 전체보기' }))
+  fireEvent.click(screen.getByRole('tab', { name: '한 달' }))
 }
 
-describe('AcademicCalendarGrid — 그리드 렌더링(월 전체보기)', () => {
+describe('AcademicCalendarGrid — 그리드 렌더링(한 달)', () => {
   it('요일 헤더 7개를 렌더링한다', () => {
     render(<AcademicCalendarGrid events={[]} now={NOW} />)
     switchToMonth()
@@ -54,7 +54,7 @@ describe('AcademicCalendarGrid — 그리드 렌더링(월 전체보기)', () =>
   })
 })
 
-describe('AcademicCalendarGrid — 이벤트 마커(월 전체보기)', () => {
+describe('AcademicCalendarGrid — 이벤트 마커(한 달)', () => {
   it('이벤트 범위(양끝 포함)에 걸리는 날짜는 마커가 있다고 aria-label에 표시한다', () => {
     render(<AcademicCalendarGrid events={EVENTS} now={NOW} />)
     switchToMonth()
@@ -70,7 +70,7 @@ describe('AcademicCalendarGrid — 이벤트 마커(월 전체보기)', () => {
   })
 })
 
-describe('AcademicCalendarGrid — 월 이동(월 전체보기)', () => {
+describe('AcademicCalendarGrid — 월 이동(한 달)', () => {
   it('다음 달 버튼을 누르면 다음 달로 이동한다', () => {
     render(<AcademicCalendarGrid events={[]} now={NOW} />)
     switchToMonth()
@@ -88,7 +88,7 @@ describe('AcademicCalendarGrid — 월 이동(월 전체보기)', () => {
   })
 })
 
-describe('AcademicCalendarGrid — 날짜 선택(월 전체보기)', () => {
+describe('AcademicCalendarGrid — 날짜 선택(한 달)', () => {
   it('이벤트가 있는 날짜를 탭하면 아래에 이벤트 제목과 날짜 범위가 표시된다', () => {
     render(<AcademicCalendarGrid events={EVENTS} now={NOW} />)
     switchToMonth()
@@ -113,10 +113,10 @@ describe('AcademicCalendarGrid — 날짜 선택(월 전체보기)', () => {
 })
 
 describe('AcademicCalendarGrid — 주/월 탭', () => {
-  it('기본은 주간 뷰(이번 주)이고, "이번 주"/"월 전체보기" 탭이 렌더링된다', () => {
+  it('기본은 주간 뷰(이번 주)이고, "이번 주"/"한 달" 탭이 렌더링된다', () => {
     render(<AcademicCalendarGrid events={[]} now={NOW} />)
     expect(screen.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: '월 전체보기' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tab', { name: '한 달' })).toHaveAttribute('aria-selected', 'false')
     // 오늘(2026-07-18, 토)이 속한 주(7/12~7/18)가 바로 보여야 한다.
     expect(screen.getByText('7월 12일 ~ 7월 18일')).toBeInTheDocument()
   })

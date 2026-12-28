@@ -30,8 +30,8 @@ export function stopSeq(route, stopId, seq) {
   return hits.includes(seq) ? seq : (hits[0] ?? null)
 }
 
-/** 0 은 회차 지점까지 가는 길, 1 은 돌아오는 길 */
-export const directionOf = (route, seq) => (seq > route.turn ? 1 : 0)
+/** 0 은 회차 지점까지 가는 길, 1 은 돌아오는 길. 회차 지점에서 타면 돌아오는 차다. */
+export const directionOf = (route, seq) => (seq >= route.turn ? 1 : 0)
 
 export const seqRange = (route, dir) => (dir === 0 ? [1, route.turn] : [route.turn, route.stops.length])
 

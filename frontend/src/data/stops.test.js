@@ -28,6 +28,12 @@ describe('정류장 목록', () => {
     expect(directionOf(route, stopSeq(route, '25174'))).toBe(0)
     expect(directionOf(route, stopSeq(route, '25173'))).toBe(1)
   })
+
+  it('회차 지점인 시흥시청역의 시흥33 은 학교 쪽으로 돌아오는 차다', async () => {
+    const route = await loadRoute('시흥33')
+    expect(stopSeq(route, '25484')).toBe(route.turn)
+    expect(directionOf(route, route.turn)).toBe(1)
+  })
 })
 
 it('예전 정류장 이름과 GBIS id 를 정류소 번호로 바꾼다', () => {

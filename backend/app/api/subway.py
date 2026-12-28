@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.schemas.subway import SubwayNextResponse, SubwayTimetableResponse
 from app.services.subway import get_crowding_profile, get_next, get_timetable
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1/subway", tags=["subway"])
 
 
 @router.get("/timetable")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def subway_timetable(
     request: Request,
     response: Response,

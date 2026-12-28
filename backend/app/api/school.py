@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.services.school import (
     get_board_notices,
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/v1/school", tags=["school"])
 
 
 @router.get("/board-notices")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def board_notices(
     request: Request,
     response: Response,
@@ -32,7 +32,7 @@ async def board_notices(
 
 
 @router.get("/library-hours")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def library_hours(request: Request, response: Response):
     """도서관 열람실 개관시간(F7 시험기간 카드용)."""
     data = await get_library_hours()
@@ -41,7 +41,7 @@ async def library_hours(request: Request, response: Response):
 
 
 @router.get("/calendar")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def calendar(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     data = await get_calendar(db)
     response.headers["Cache-Control"] = "public, max-age=1800, stale-while-revalidate=7200"

@@ -34,7 +34,9 @@ export default function SubwayPage({ dirKey }) {
   const pair = (t) => t && { main: t.wait === 0 ? DEPARTING_LABEL : `${t.wait}분`, sub: `${t.time} 출발, ${destOf.get(t.time)}행`, soon: t.wait < 4 }
 
   const list = data?.[dir.key] ?? []
-  const dests = [...new Set(list.map((t) => t.destination))]
+  // 가장 많은 행선지는 표시하지 않고 다른 것만 줄여 적는다.
+  const countOf = (d) => list.filter((t) => t.destination === d).length
+  const dests = [...new Set(list.map((t) => t.destination))].sort((a, b) => countOf(b) - countOf(a))
   return (
     <div>
       <BackBar title={`${dir.station}역 지하철`} />
@@ -58,8 +60,8 @@ export default function SubwayPage({ dirKey }) {
           <Segmented className="mx-4 mb-3" label="요일" options={DAYS} value={day} onChange={setPicked} />
           {loading && !data && <Skeleton className="mx-4 mb-4 h-72" />}
           <Facts times={list.map((t) => t.depart_at)} />
-          <TimeGrid items={list.map((t) => ({ time: t.depart_at, tag: dests.length > 1 ? t.destination.slice(0, 2) : null }))} nowMin={day === today.data?.day_type ? nowMinutes() : null} />
-          {dests.length > 1 && <p className="border-t border-line-soft px-4 py-3 text-f13 text-mute">{dests.map((d) => `${d.slice(0, 2)} ${d}행`).join(', ')}</p>}
+          <TimeGrid items={list.map((t) => ({ time: t.depart_at, tag: t.destination === dests[0] ? null : t.destination.slice(0, 2) }))} nowMin={day === today.data?.day_type ? nowMinutes() : null} />
+          {dests.length > 1 && <p className="border-t border-line-soft px-4 py-3 text-f13 text-mute">표시가 없으면 {dests[0]}행, {dests.slice(1).map((d) => `${d.slice(0, 2)}: ${d}행`).join(', ')}</p>}
         </Section>
       </PageBody>
     </div>

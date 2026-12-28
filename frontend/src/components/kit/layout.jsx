@@ -67,7 +67,7 @@ export function TabBar({ label, options, value, onChange, fill = false, sticky =
               role="tab"
               aria-selected={on}
               onClick={() => onChange(o.value)}
-              className={`h-11 flex-none whitespace-nowrap border-b-2 px-2.5 text-f15 md:px-3 ${fill ? 'flex-1' : ''} ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent text-ink-2'}`}
+              className={`h-11 whitespace-nowrap border-b-2 px-2.5 text-f15 md:px-3 ${fill ? 'flex-1' : 'flex-none'} ${on ? 'border-ink font-extrabold text-ink' : 'border-transparent text-ink-2'}`}
             >
               {o.label}
             </button>

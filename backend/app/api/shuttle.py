@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.schemas.shuttle import (
     ShuttleNextResponse,
@@ -58,7 +58,7 @@ async def shuttle_periods(
 
 
 @router.get("/calendar")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def shuttle_calendar(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     """1년 안의 운행 기간과 요일별 전체 시간표."""
     result = await get_calendar(db, datetime.now(KST).date())

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Query, Request, Response
 
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.cafeteria import CafeteriaMenuResponse
 from app.schemas.common import ApiResponse
 from app.services.cafeteria import get_menu
@@ -9,7 +9,7 @@ router = APIRouter(prefix="/api/v1/cafeteria", tags=["cafeteria"])
 
 
 @router.get("/menu")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def cafeteria_menu(
     request: Request,
     response: Response,

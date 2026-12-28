@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import verify_token
 from app.core.cache import get_cached_json, get_or_fetch_with_lock, set_cached_json
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.schemas.traffic import (
     RoadTraffic,
@@ -172,7 +172,7 @@ async def _fetch_traffic_payload() -> dict:
 
 
 @router.get("")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def get_traffic(request: Request, response: Response):
     """주요 도로 실시간 교통 정보 조회.
 
@@ -276,7 +276,7 @@ _FLOW_CACHE_TTL = 1800  # 30분 — 곡선은 히스토리 누적 속도가 느�
 
 
 @router.get("/flow")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def traffic_flow(
     request: Request,
     response: Response,
