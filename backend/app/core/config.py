@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # 기점 막차가 5200 00:55, 3400 00:30 이고 정류장까지 이동 시간을 더해 02:00 으로 둔다(이후 04:00 까지는 폴링하지 않는다).
     BUS_ON_DEMAND_START: str = "21:00"
     BUS_ON_DEMAND_END: str = "02:00"
+    # 수집기가 돌지 않는 정류장을 볼 때 부르는 GBIS 도착 조회의 하루 상한. 수집기 몫과 합쳐 10,000회 안이어야 한다.
+    BUS_BOARD_DAILY_LIMIT: int = 2500
     SEOUL_SUBWAY_KEY: str = ""
     # ITS(국가교통정보센터)는 data.go.kr 과 키 체계가 다르다 — its.go.kr/opendata 에서
     # 따로 발급받은 키가 필요하다(2026-08-03 실측: data.go.kr 키로 호출 시 resultCode

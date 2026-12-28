@@ -22,6 +22,8 @@
 | 증상 | 먼저 볼 것 | 조치 |
 |---|---|---|
 | 버스 실시간이 모두 비어 있음 | Discord 의 GBIS 한도 알림, 수집 중단 알림 | 한도 소진이면 다음 날까지 시간표로 표시된다. 연결 실패가 이어지면 `DATA_GO_KR_PROXY` 를 검토한다 |
+| 추가 정류장만 도착 정보가 없음 | Redis `gbis:board_calls:{날짜}` 가 `BUS_BOARD_DAILY_LIMIT` 를 넘었는지 | 다음 날까지 시간표로 표시된다. 자주 넘으면 상한과 수집기 몫을 함께 다시 정한다 |
+| 지도의 노선 길이나 정류장이 실제와 다름 | 노선 개편 여부 | `python3 scripts/export_bus_network.py` 를 돌려 결과를 커밋한다 |
 | 한 노선만 실시간이 없음 | `bus_realtime_targets` 에 노선과 정류장 조합이 있는지 | 없으면 migration 으로 추가한다 |
 | 버스와 날씨, 대기질이 함께 멈춤 | `DATA_GO_KR_SERVICE_KEY` 의 만료와 활용 신청 상태 | 한 key 를 여러 API 가 함께 쓴다 |
 | 돌발상황 배너가 안 나옴 | `ITS_API_KEY` | data.go.kr key 와 체계가 다르다. 서로 바꿔 넣지 않는다 |

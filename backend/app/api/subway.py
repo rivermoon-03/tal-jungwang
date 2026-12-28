@@ -23,13 +23,14 @@ async def subway_timetable(
     response: Response,
     date_str: str | None = Query(None, alias="date"),
     direction: str | None = Query(None),
+    day_type: str | None = Query(None, pattern="^(weekday|sunday)$"),
     db: AsyncSession = Depends(get_db),
 ):
     try:
         d = date.fromisoformat(date_str) if date_str else datetime.now(KST).date()
     except ValueError:
         raise HTTPException(status_code=400, detail="날짜 형식은 YYYY-MM-DD 이어야 합니다.")
-    result = await get_timetable(db, d, direction)
+    result = await get_timetable(db, d, direction, day_type)
     response.headers["Cache-Control"] = "public, max-age=1800, stale-while-revalidate=43200"
     return ApiResponse[SubwayTimetableResponse].ok(result)
 

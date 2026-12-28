@@ -280,6 +280,13 @@ async def poll_and_collect(on_demand: bool = False):
                 ex=CACHE_TTL,
             )
 
+            # 정류소 번호 전광판은 등록하지 않은 노선까지 이 정류장의 항목 전부를 쓴다.
+            await redis.set(
+                f"bus:board:{station_id}",
+                json.dumps({"cached_at": now.isoformat(), "items": items}, ensure_ascii=False),
+                ex=CACHE_TTL,
+            )
+
             # ── 1-1. ETA 자가 채점: plate별 예측 버퍼 적재 ─────────────
             # 도착 판정은 plate1만 추적하지만, 예측 기록은 plate2도 포함한다 —
             # 두 번째 차량이던 시절의 예측도 그 차량이 도착하면 유효한 표본이다.

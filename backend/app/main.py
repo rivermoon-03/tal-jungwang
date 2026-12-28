@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.api import admin, bus, cafeteria, dashboard, map, more, push, recommend, report, route, school, shuttle, subway, traffic, vitals, weather, widget
+from app.api import admin, bus, bus_board, cafeteria, dashboard, map, more, push, recommend, report, route, school, shuttle, subway, traffic, vitals, weather, widget
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.core.cache import close_redis
@@ -135,6 +135,7 @@ app.add_middleware(
 app.include_router(shuttle.router)
 app.include_router(subway.router)
 app.include_router(bus.router)
+app.include_router(bus_board.router)
 app.include_router(map.router)
 app.include_router(route.router)
 app.include_router(recommend.router)

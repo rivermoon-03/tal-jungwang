@@ -26,6 +26,7 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 | 도메인 | Redis 키 | TTL | cron 간격 | 비율 | 판정 |
 |---|---|---|---|---|---|
 | bus(실시간 도착) | `bus:arrivals:{station_id}` | 100s (`bus_collector.CACHE_TTL`) | 45s (`bus_arrival_poll`, 02~03시 제외) | 2.2배 | OK — "1회 미싱 버퍼" 명시 주석 |
+| bus(전광판, 수집 정류장) | `bus:board:{station_id}` | 100s (`bus_collector.CACHE_TTL`) | 45s (`bus_arrival_poll`) | 2.2배 | OK. 위 행과 같은 응답을 등록하지 않은 노선까지 저장한다 |
 | subway(실시간 도착, 피크/비피크) | `subway:realtime:{역}` | 30s (`_CACHE_TTL`) | 15s(피크)/20s(비피크) | 2.0배/1.5배 | OK — HTTP 계층(`max-age=10`)이 더 짧아 실사용 staleness는 이보다 작음 |
 | subway(실시간 도착, 심야) | `subway:realtime:{역}` | 720s (`_LATE_NIGHT_CACHE_TTL`) | 600s(00:00~03:49 10분 주기) | 1.2배 | OK — 명시 주석("폴링 간격보다 길게") |
 | subway(직전 성공값, graceful degradation) | `subway:realtime:last_success:{역}` | 300s (`_LAST_SUCCESS_TTL`) | — (stale 플래그용, cron 아님) | — | 해당 없음 — 신선도가 아니라 저하 허용 폭 |
@@ -34,6 +35,10 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 
 | 도메인 | Redis 키 | TTL | 배후 cron | 비율 | 판정 |
 |---|---|---|---|---|---|
+| bus(전광판, 나머지 정류장) | `bus:board:{station_id}` | 40s (`BOARD_TTL`) | 없음(볼 때만 조회, 하루 상한 있음) | - | OK. 값에 나이를 함께 저장해 응답할 때 뺀다 |
+| bus(전광판 시간표) | `bus:board_timetable:{stop}:{date}` | 3600s | 없음(DB 직접) | - | OK. 날짜가 키에 있다 |
+| bus(지난 도착 기록) | `bus:log:{route}:{ars}:{date}:{hour}` | 120s (`_LOG_TTL`) | 없음(DB 직접) | - | OK. 관측하지 않는 조합도 같은 시간 음성 캐싱한다 |
+| shuttle(전체 시간표) | `shuttle:periods:calendar:{date}` | 3600s | 없음(DB 직접) | - | OK. `shuttle:periods:*` 삭제에 함께 지워진다 |
 | weather(실황) | `weather:live` | 3600s | 60분(05~23시 매시, `weather_live_refresh`) | 1.0배 | OK |
 | weather(예보) | `weather:forecast` | 10800s | 3시간(02·05·08·11·14·17·20·23시, `weather_forecast_refresh`) | 1.0배 | OK |
 | weather(초단기예보, 2026-08-03) | `weather:ultra_fcst` | 3600s | 없음(이동지수 계산 시 on-demand) | — | OK — 발표가 매시 30분이라 1h TTL이면 최대 한 회차 지연. 실패는 캐시하지 않고 단기예보로 조용히 폴백 |
@@ -72,6 +77,10 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 | `GET /api/v1/bus/routes` | 600s | 3600s | DB 직접(정적) |
 | `GET /api/v1/bus/stations` | 600s | 3600s | DB 직접(정적) |
 | `GET /api/v1/bus/arrivals/{id}` | 10s | 30s | 표1 bus 실시간(TTL 100s) — HTTP가 더 짧아 안전 |
+| `GET /api/v1/bus/board/{정류소 번호}` | 10s | 20s | `bus:board:*`(100s 또는 40s) |
+| `GET /api/v1/bus/live/{노선}` | 10s | 20s | `bus:locations:*`(30s) |
+| `GET /api/v1/bus/log/{노선}/{정류소 번호}` | 60s | 300s | `bus:log:*`(120s) |
+| `GET /api/v1/shuttle/calendar` | 1800s | 43200s | `shuttle:periods:calendar:*`(3600s) |
 | `GET /api/v1/bus/timetable-by-route/{route}` | 3600s | 86400s | 표2 bus 시간표(TTL 86400s) |
 | `GET /api/v1/bus/timetable/{route_id}` | 3600s | 86400s | 표2 bus 시간표(TTL 86400s) |
 | `GET /api/v1/bus/history-preview/{route}` | 120s | 600s | DB 직접 |

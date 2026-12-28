@@ -61,6 +61,9 @@ def parse_arrivals(body: dict, station_id: str) -> list[dict]:
             continue
         results.append({
             "route_id": str(item.get("routeId", "")),
+            "route_name": str(item.get("routeName", "") or ""),
+            "dest_name": str(item.get("routeDestName", "") or "").strip(),
+            "sta_order": int(item.get("staOrder", 0) or 0),
             "predict_time1": int(item.get("predictTime1", 0) or 0),
             "predict_time2": int(item.get("predictTime2", 0) or 0),
             "predict_time_sec1": int(item.get("predictTimeSec1", 0) or 0),
