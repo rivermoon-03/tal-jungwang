@@ -1,19 +1,17 @@
 import { useState } from 'react'
 import { ChevronRight, Star } from 'lucide-react'
 import useAppStore from '../../stores/useAppStore'
-import { useBoard, useShuttleCalendar, useSubwayDay } from '../../hooks/useTransit'
-import { useBusTimetableByRoute } from '../../hooks/useBus'
+import { useBoard, useRouteTimetableToday, useShuttleCalendar, useSubwayToday } from '../../hooks/useTransit'
 import { useNow } from '../../hooks/useNow'
 import { arsLabel, getStop } from '../../data/stops'
 import { ROUTE_NOS } from '../../data/routes'
-import { todayKstDateString } from '../../utils/academicCalendar'
 import { linkProps } from '../../lib/nav'
 import { tjLineColor } from '../common/lineColor'
 import { Skeleton } from '../kit/bits'
-import { buildBoard, upcoming } from './board'
-import { DEPARTING_LABEL, nowMinutes } from './format'
+import { buildBoard } from './board'
+import { DEPARTING_LABEL, nowMinutes, pickTable, upcoming } from './format'
 import { routeHref, routeKind } from './routeInfo'
-import { SHUTTLE_DIRECTIONS, currentPeriod, entriesOf } from './shuttleCalendar'
+import { SHUTTLE_DIRECTIONS, currentPeriod, entriesAt, entriesOf } from './shuttleCalendar'
 import { SUBWAY_LINES } from './subwayConfig'
 
 export function StopHead({ stop, trailing }) {
@@ -77,12 +75,11 @@ const seatText = (n) => (n == null || n < 0 ? null : n === 0 ? '만석' : `${n}�
 
 function BusRows({ stop, limit }) {
   const [showOthers, setShowOthers] = useState(false)
-  const { data, loading, error, ageSec } = useBoard(stop.id)
+  const { data, loading, ageSec } = useBoard(stop.id)
   if (loading && !data) return <RowSkeleton />
 
-  const { rows, quiet, others } = buildBoard(data, { nowMin: nowMinutes(), ageSec, known: ROUTE_NOS, fallbackRoutes: stop.routes })
+  const { down, rows, quiet, others } = buildBoard(data, { nowMin: nowMinutes(), ageSec, known: ROUTE_NOS, fallbackRoutes: stop.routes })
   const shown = limit ? rows.slice(0, limit) : rows
-  const down = Boolean(error && !data) || data?.realtime_available === false
   return (
     <div>
       {down && <p className="border-t border-line-soft px-4 py-2.5 text-f14 text-ink-2">실시간 도착을 받지 못했어요. 시간표만 보여줘요.</p>}
@@ -152,7 +149,7 @@ function ShuttleRow({ stop }) {
   useNow(30_000)
   if (loading && !data) return <RowSkeleton rows={1} />
   const dir = SHUTTLE_DIRECTIONS.find((d) => d.value === stop.direction)
-  const today = entriesOf(currentPeriod(data), stop.direction, data?.day_type).filter((e) => !stop.fromStation || e.note?.includes('정왕역'))
+  const today = entriesAt(stop, entriesOf(currentPeriod(data), stop.direction, data?.day_type))
   const [cur, next] = upcoming(today.map((e) => e.depart_at), nowMinutes())
   const main = cur ? (cur.wait === 0 ? '지금 출발' : cur.time) : error && !data ? '확인 불가' : today.length ? '운행 종료' : '오늘 운행 없음'
   return (
@@ -171,16 +168,18 @@ function ShuttleRow({ stop }) {
 }
 
 function SubwayRows({ stop }) {
-  const { data, loading } = useSubwayDay()
+  const { today, previous, loading, error } = useSubwayToday()
   useNow(30_000)
-  if (loading && !data) return <RowSkeleton rows={2} />
+  if (loading && !today) return <RowSkeleton rows={2} />
+  if (error && !today) return <p className="border-t border-line-soft px-4 py-4 text-f15 text-ink-2">지하철 시간표를 불러오지 못했어요</p>
   return SUBWAY_LINES[stop.station].map(({ line, dirs }) => (
     <div key={line} className="border-t border-line-soft">
       <p className="px-4 pt-3 text-f14 font-extrabold" style={{ color: tjLineColor(line) }}>{line}</p>
       <div className="grid grid-cols-2 divide-x divide-line-soft">
         {dirs.map((d) => {
-          const trains = data?.[d.key] ?? []
-          const list = upcoming(trains.map((t) => t.depart_at), nowMinutes())
+          const timesOf = (table) => table?.[d.key]?.map((t) => t.depart_at)
+          const table = pickTable(timesOf(today), timesOf(previous), nowMinutes())
+          const list = upcoming(table.times, table.now)
           return (
             <a key={d.key} {...linkProps(`/transit/subway?key=${d.key}`)} className="block px-4 pb-3 pt-1 active:bg-surface-2 md:hover:bg-surface-2">
               <span className="block text-f14 text-ink-2">{d.label}</span>
@@ -204,9 +203,10 @@ function DepartureRows({ stop }) {
 }
 
 function DepartureRow({ route, from }) {
-  const { data, loading } = useBusTimetableByRoute(route, { category: '등교', date: todayKstDateString() })
+  const { today, previous, loading, error } = useRouteTimetableToday(route, '등교')
   useNow(30_000)
-  const [cur, next] = upcoming(data?.times, nowMinutes())
+  const table = pickTable(today?.times, previous?.times, nowMinutes())
+  const [cur, next] = upcoming(table.times, table.now)
   return (
     <Row
       href={routeHref(route, 'seoul')}
@@ -214,7 +214,7 @@ function DepartureRow({ route, from }) {
       color={tjLineColor(route)}
       kind={routeKind(route)}
       desc={`${from} 출발, 시간표`}
-      main={loading && !data ? ' ' : cur ? (cur.wait === 0 ? '지금 출발' : cur.time) : '운행 종료'}
+      main={loading && !today ? ' ' : cur ? (cur.wait === 0 ? '지금 출발' : cur.time) : error && !today ? '확인 불가' : '운행 종료'}
       soon={cur?.wait < 4}
       muted={!cur}
       sub={cur ? (next?.time ?? '막차') : ' '}

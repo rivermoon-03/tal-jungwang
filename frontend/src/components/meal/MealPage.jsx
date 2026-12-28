@@ -3,7 +3,7 @@ import { ExternalLink, MapPin, RefreshCw } from 'lucide-react'
 import { useCafeteriaMenu } from '../../hooks/useCafeteria'
 import { useNow } from '../../hooks/useNow'
 import { RESTAURANTS } from '../../data/cafeteriaVenues'
-import { buildDayLabelMap, getTodayDayKey, isMenuWeekStale } from '../../utils/cafeteriaDays'
+import { buildDayLabelMap, extractDayKeys, getTodayDayKey, isMenuWeekStale } from '../../utils/cafeteriaDays'
 import { linkProps } from '../../lib/nav'
 import { Banner, Skeleton } from '../kit/bits'
 import { Section } from '../kit/layout'
@@ -13,7 +13,8 @@ import { placeLabel } from './venueList'
 
 const SOURCE_URL = 'https://ibook.tukorea.ac.kr/viewer/menu02'
 
-const dayKeysOf = (sections) => [...new Set(sections.flatMap((s) => (s.meals ?? []).flatMap((m) => Object.keys(m.by_day ?? {}))))]
+// 날짜 키는 "28", "1" 같은 숫자라 객체에서 꺼낸 순서로는 달이 바뀌는 주가 뒤섞인다.
+const dayKeysOf = (sections, data) => extractDayKeys({ meals: sections.flatMap((s) => s.meals ?? []) }, data?.week_start, data?.year)
 
 /** 오늘의 학식. 음식 이름이 가장 크다. */
 export default function MealPage() {
@@ -21,7 +22,7 @@ export default function MealPage() {
   useNow(60_000)
   const [picked, setPicked] = useState(null)
   const sections = data?.cafeterias ?? []
-  const keys = dayKeysOf(sections)
+  const keys = dayKeysOf(sections, data)
   const labels = buildDayLabelMap(data?.week_start, data?.year, keys)
   const days = Object.keys(labels).length ? keys.filter((k) => labels[k]) : keys
   const today = getTodayDayKey(data?.week_start, data?.year, keys)

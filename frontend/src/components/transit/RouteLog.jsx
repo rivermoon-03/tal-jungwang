@@ -22,9 +22,9 @@ export default function RouteLog({ routeNo, stopId }) {
 
   const stop = getStop(stopId)
   const { date, arrivals } = data.days[week]
-  const index = Math.max(0, picked ? arrivals.findIndex((a) => a[0] === picked) : arrivals.length - 1)
+  // 같은 분에 두 대가 오기도 해서 시각이 아니라 순서로 고른다.
+  const index = picked ?? arrivals.length - 1
   const cur = arrivals[index]
-  const tone = new Map(arrivals.map((a) => [a[0], a[2] >= 3 ? 'text-imminent font-extrabold' : 'text-ink']))
   return (
     <div className="pt-3">
       <Segmented className="mx-4" label="주" options={WEEKS} value={week} onChange={(w) => { setWeek(w); setPicked(null) }} />
@@ -48,7 +48,7 @@ export default function RouteLog({ routeNo, stopId }) {
           <p className="px-4 py-3 text-f13 text-mute">
             {dayText(date)}, {stop.name} {stop.id}에 {arrivals.length}번 도착했어요. 시각을 누르면 그 버스의 기록이 나와요
           </p>
-          <TimeGrid items={arrivals.map(([time]) => ({ time }))} onPick={setPicked} picked={cur[0]} toneOf={(x) => tone.get(x.time)} showLast={false} />
+          <TimeGrid items={arrivals.map(([time], id) => ({ time, id }))} onPick={setPicked} picked={index} toneOf={(x) => (arrivals[x.id][2] >= 3 ? 'text-imminent font-extrabold' : 'text-ink')} showLast={false} />
         </>
       )}
     </div>

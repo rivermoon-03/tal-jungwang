@@ -39,6 +39,14 @@ export function entriesOf(period, direction, dayType) {
   return (period?.entries ?? []).filter((e) => e.direction === direction && e.day_type === dayType)
 }
 
+/**
+ * 이 승차장에서 탈 수 있는 편. 제2캠행은 본캠에서 떠나는 편과 정왕역에서 떠나는 편이 한 방향에 섞여 있다.
+ */
+export function entriesAt(stop, entries) {
+  if (stop.direction !== 2) return entries
+  return entries.filter((e) => Boolean(stop.fromStation) === Boolean(e.note?.includes('정왕역')))
+}
+
 const cleanNote = (note) => note.replace(/\s*·\s*/g, ', ')
 const isReturn = (note) => note?.startsWith('회차')
 

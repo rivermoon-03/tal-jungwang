@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { BusFront } from 'lucide-react'
-import { useBusTimetableByRoute } from '../../hooks/useBus'
-import { useBoard, useLiveBuses } from '../../hooks/useTransit'
+import { useBoard, useLiveBuses, useRouteTimetableToday } from '../../hooks/useTransit'
 import { STOPS, arsLabel, getStop } from '../../data/stops'
 import { ROUTE_NOS, loadRoute } from '../../data/routes'
 import { linkProps } from '../../lib/nav'
-import { todayKstDateString } from '../../utils/academicCalendar'
-import RouteMap from '../map/RouteMap'
+import MapBoundary from '../map/MapBoundary'
 import { routeMapColor } from '../map/colors'
 import { tjLineColor } from '../common/lineColor'
 import Segmented from '../kit/Segmented'
@@ -17,9 +15,12 @@ import { NextPair } from './Facts'
 import RouteLog from './RouteLog'
 import RouteStats from './RouteStats'
 import RouteTimetable from './RouteTimetable'
-import { buildBoard, destLabel, hhmm, upcoming } from './board'
-import { nowMinutes } from './format'
+import { buildBoard, destLabel, hhmm } from './board'
+import { nowMinutes, pickTable, upcoming } from './format'
 import { ORIGIN, directionOf, isPassing, routeHref, routeKind, seqRange, stopSeq } from './routeInfo'
+
+const RouteMap = lazy(() => import('../map/RouteMap'))
+const MAP_SIZE = 'h-[42dvh] min-h-[280px] md:order-2 md:h-auto md:flex-1'
 
 const TABS = ['노선', '시간표', '지난 버스', '통계'].map((label, value) => ({ label, value }))
 const NO_BUSES = []
@@ -70,7 +71,11 @@ function RouteView({ routeNo, route, stopId, wantedSeq }) {
     <div className="flex flex-col md:absolute md:inset-0">
       <BackBar title={stop?.name ?? '노선'} />
       <div className="md:flex md:min-h-0 md:flex-1">
-        <RouteMap routeNo={routeNo} route={route} dir={dir} seq={seq} buses={buses} focus={focus} className="h-[42dvh] min-h-[280px] md:order-2 md:h-auto md:flex-1" />
+        <MapBoundary className={MAP_SIZE}>
+          <Suspense fallback={<div className={`bg-surface-3 ${MAP_SIZE}`} />}>
+            <RouteMap routeNo={routeNo} route={route} dir={dir} seq={seq} buses={buses} focus={focus} className={MAP_SIZE} />
+          </Suspense>
+        </MapBoundary>
         <div className="md:order-1 md:w-[400px] md:flex-none md:overflow-y-auto md:border-r md:border-line">
           <Header routeNo={routeNo} stop={stop} seq={seq} side={side} title={title} />
           <div className="mt-2 bg-surface">
@@ -129,8 +134,12 @@ function Header({ routeNo, stop, seq, side, title }) {
 
 /** 이 정류장의 도착 정보가 없을 때는 기점에서 떠나는 시각을 대신 보여준다. */
 function OriginDepartures({ routeNo, side, now }) {
-  const { data } = useBusTimetableByRoute(routeNo, { category: side === 0 ? '하교' : '등교', date: todayKstDateString() })
-  const pair = upcoming(data?.times, now).map((t) => ({ main: t.wait === 0 ? '지금 출발' : t.time, sub: `${ORIGIN[routeNo][side]} 출발 시간표`, soon: false }))
+  const { today, previous, loading, error } = useRouteTimetableToday(routeNo, side === 0 ? '하교' : '등교')
+  if (loading && !today) return <Skeleton className="mx-4 mb-4 h-20" />
+  if (error && !today) return <p className="border-t border-line-soft px-4 py-4 text-f15 text-ink-2">도착 정보와 시간표를 불러오지 못했어요</p>
+  const table = pickTable(today?.times, previous?.times, now)
+  const pair = upcoming(table.times, table.now).map((t) => ({ main: t.wait === 0 ? '지금 출발' : t.time, sub: `${ORIGIN[routeNo][side]} 출발 시간표`, soon: false }))
+  if (!pair.length) return <NextPair current={{ main: '운행 종료', sub: '오늘 막차가 지났어요' }} />
   return <NextPair current={pair[0]} next={pair[1]} />
 }
 

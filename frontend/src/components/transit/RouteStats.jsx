@@ -8,8 +8,9 @@ const isWeekend = () => ['Sat', 'Sun'].includes(new Intl.DateTimeFormat('en-US',
 
 /** 붐비는 시간과 버스 간격 */
 export default function RouteStats({ routeNo, stopId }) {
-  const { data, loading } = useArrivalLog(routeNo, stopId)
+  const { data, loading, error } = useArrivalLog(routeNo, stopId)
   if (loading && !data && stopId) return <Skeleton className="m-4 h-48" />
+  if (error && !data) return <p className="px-4 py-6 text-f15 text-ink-2">통계를 불러오지 못했어요</p>
   const kind = isWeekend() ? 'weekend' : 'weekday'
   const points = (data?.crowding?.[kind] ?? []).filter((p) => p.ratio != null && p.hour >= 6)
   const gap = data?.interval

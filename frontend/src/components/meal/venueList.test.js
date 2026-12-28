@@ -39,6 +39,12 @@ describe('venueState', () => {
     expect(venueState(venue('coffee-bay'), newYear, false).open).toBe(true)
   })
 
+  it('문을 열기 전에는 여는 시각을 적는다', () => {
+    expect(venueState(venue('student-cafeteria'), at('2026-12-29T08:00:00')).label).toBe('09:00부터')
+    expect(venueState(venue('student-cafeteria'), at('2026-12-29T15:00:00')).label).toBe('17:00부터')
+    expect(venueState(venue('momsters'), at('2026-12-29T09:00:00')).label).toBe('10:30부터')
+  })
+
   it('격주로 여는 주말은 확실하지 않다고 알린다', () => {
     expect(venueState(venue('new-beijing'), at('2027-01-02T12:00:00')).label).toBe('격주 운영 11:00~19:00')
   })

@@ -10,8 +10,7 @@ import { BackBar, Chips, Column, Empty, LinkRow, PageBody, Section, TabBar } fro
 import { Facts, NextPair } from './Facts'
 import RoadSection from './RoadSection'
 import TimeGrid from './TimeGrid'
-import { upcoming } from './board'
-import { nowMinutes } from './format'
+import { nowMinutes, upcoming } from './format'
 import { ROAD_DIRECTIONS } from './road'
 import { SHUTTLE_DIRECTIONS, currentPeriod, entriesOf, hasReturnTrips, periodGroups, specialNotes } from './shuttleCalendar'
 
@@ -127,7 +126,9 @@ function Timetable({ direction, calendar }) {
   const current = currentPeriod(calendar)
   const [groupKey, setGroupKey] = useState(groups[0]?.key)
   const [periodId, setPeriodId] = useState(null)
-  const [day, setDay] = useState(calendar.day_type)
+  const [pickedDay, setDay] = useState(null)
+  const day = pickedDay ?? calendar.day_type
+  useNow(30_000)
   const group = groups.find((g) => g.key === groupKey)
   if (!group) return <Section title="전체 시간표"><Empty>등록된 운행 기간이 없어요</Empty></Section>
 
@@ -148,7 +149,7 @@ function Timetable({ direction, calendar }) {
       ) : (
         <>
           <Facts times={entries.map((e) => e.depart_at)} />
-          <TimeGrid items={entries.map((e) => ({ time: e.depart_at, note: e.note }))} nowMin={live ? nowMinutes() : null} />
+          <TimeGrid items={entries.map((e) => ({ time: e.depart_at, note: e.note }))} now={live ? nowMinutes() : null} />
           {hasReturnTrips(entries) && <p className="border-t border-line-soft px-4 py-3 text-f13 text-mute">회: 정왕역에 도착한 하차 버스를 이어서 타는 편이에요. 시각은 학교 출발 8분 뒤로 계산했어요</p>}
           {notes.length > 0 && (
             <ul className="border-t border-line-soft px-4 py-3 text-f13 tabular-nums text-mute">

@@ -24,7 +24,7 @@ export function venueState(venue, now, isHoliday = false) {
   if (s.open) return { open: true, soon: s.status === 'closing', label: `${s.currentPart?.end ?? ''}까지` }
   const slots = venue.schedule?.[season]
   if (slots && !['weekday', 'saturday', 'sunday'].some((d) => slots[d]?.length)) return { open: false, soon: false, label: `${SEASON_LABEL[season]} 휴무` }
-  if (s.status === 'before_open' && s.nextChange) return { open: false, soon: true, label: `${s.nextChange}부터` }
+  if (s.status === 'before_open') return { open: false, soon: true, label: `${s.nextOpenAt}부터` }
   return { open: false, soon: false, label: slots?.[day]?.length ? '영업 종료' : '오늘 휴무' }
 }
 

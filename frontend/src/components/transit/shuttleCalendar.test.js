@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentPeriod, hourRows, periodGroups, specialNotes } from './shuttleCalendar'
+import { currentPeriod, entriesAt, hourRows, periodGroups, specialNotes } from './shuttleCalendar'
 
 const onDemand = (...times) => times.map((time) => ({ time, note: '수시운행' }))
 
@@ -51,4 +51,12 @@ describe('기간', () => {
 it('회차, 수시운행, 막차가 아닌 비고만 따로 적는다', () => {
   const notes = ['회차편 · 학교 18:00 출발', '막차', '정왕역 09:00 출발 · 서문 경유'].map((note, i) => ({ depart_at: `09:0${i}`, note }))
   expect(specialNotes(notes)).toEqual([{ time: '09:02', note: '정왕역 09:00 출발, 서문 경유' }])
+})
+
+it('제2캠행은 승차장에 따라 정왕역 출발 편을 나눈다', () => {
+  const entries = [{ depart_at: '09:00', note: '정왕역 09:00 출발 (서문 경유)' }, { depart_at: '11:40', note: null }]
+  const at = (stop) => entriesAt(stop, entries).map((e) => e.depart_at)
+  expect(at({ direction: 2 })).toEqual(['11:40'])
+  expect(at({ direction: 2, fromStation: true })).toEqual(['09:00'])
+  expect(entriesAt({ direction: 3 }, [{ depart_at: '15:10', note: '정왕역 도착' }])).toHaveLength(1)
 })

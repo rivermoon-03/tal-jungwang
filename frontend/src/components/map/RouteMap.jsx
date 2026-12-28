@@ -84,7 +84,7 @@ export default function RouteMap({ routeNo, route, dir, seq, buses, focus, class
       node.type = 'button'
       node.setAttribute('aria-label', s.name)
       node.onclick = () => showStop(s.n)
-      return { lat: s.lat, lng: s.lng, z: name ? 3 : 2, node }
+      return { key: s.n, lat: s.lat, lng: s.lng, z: name ? 3 : 2, node }
     })
     const here = seq ? [{ lat: route.stops[seq - 1][2], lng: route.stops[seq - 1][3], z: 5, node: el('div', 'tj-here', withIcon(), el('span', 'tj-name is-key', route.stops[seq - 1][0])) }] : []
     const vehicles = live.map((b) => {

@@ -6,7 +6,7 @@ GBIS 를 부르고, 하루 호출 수를 settings.BUS_BOARD_DAILY_LIMIT 로 막�
 """
 import json
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -36,6 +36,7 @@ _LOG_TTL = 120
 LOG_WEEKS = 4
 # 04시 이전 운행은 전날 운행의 끝이다.
 _SERVICE_DAY_START = timedelta(hours=4)
+_DAY_START = time(4)
 # 모든 노선이 멈춘 시간. 이때는 GBIS 를 부르지 않는다.
 _QUIET_HOURS = range(2, 4)
 
@@ -140,9 +141,9 @@ async def _apply_calibrations(db: AsyncSession, rows: list[dict], stop_id: int |
                     bus["crowded"], bus["crowded_estimated"] = level, True
 
 
-async def _stop_departures(db: AsyncSession, stop_id: int, day: date) -> list[dict]:
-    """이 정류장에서 출발하는 노선의 하루 시간표. 00시대 편은 맨 뒤에 온다."""
-    key = f"bus:board_timetable:{stop_id}:{day}"
+async def _stop_timetable(db: AsyncSession, stop_id: int, day: date) -> dict[str, list[str]]:
+    """노선별 하루 출발 시각. 00시대 편은 맨 뒤에 온다."""
+    key = f"bus:board_timetable:v2:{stop_id}:{day}"
     cached = await get_cached_json(key)
     if cached is not None:
         return cached
@@ -150,17 +151,30 @@ async def _stop_departures(db: AsyncSession, stop_id: int, day: date) -> list[di
         select(BusRoute.route_number, BusTimetableEntry.departure_time)
         .join(BusRoute, BusRoute.id == BusTimetableEntry.route_id)
         .where(BusTimetableEntry.stop_id == stop_id, BusTimetableEntry.day_type == get_day_type(day))
-        .order_by(BusTimetableEntry.departure_time)
     )
-    by_route: dict[str, list[str]] = {}
+    by_route: dict[str, list[time]] = {}
     for route_no, at in (await db.execute(stmt)).all():
-        by_route.setdefault(route_no, []).append(f"{at:%H:%M}")
-    data = [
-        {"route_no": no, "times": [t for t in ts if t >= "04:00"] + [t for t in ts if t < "04:00"]}
-        for no, ts in by_route.items()
-    ]
+        by_route.setdefault(route_no, []).append(at)
+    data = {no: [f"{t:%H:%M}" for t in sorted(ts, key=lambda t: (t < _DAY_START, t))] for no, ts in by_route.items()}
     await set_cached_json(key, data, ttl=_TIMETABLE_TTL)
     return data
+
+
+def merge_departures(today: dict, previous: dict, clock: time) -> list[dict]:
+    """04시 전에는 전날 운행의 심야편이 남은 노선만 전날 표를 쓴다. 나머지는 오늘 첫차를 보여줘야 한다."""
+    late = {
+        no: times
+        for no, times in previous.items()
+        if clock < _DAY_START and any(clock <= time.fromisoformat(t) < _DAY_START for t in times)
+    }
+    rows = [{"route_no": no, "times": ts, "previous_day": True} for no, ts in late.items()]
+    return rows + [{"route_no": no, "times": ts, "previous_day": False} for no, ts in today.items() if no not in late]
+
+
+async def _stop_departures(db: AsyncSession, stop_id: int, now: datetime) -> list[dict]:
+    day, clock = now.date(), now.time().replace(second=0, microsecond=0, tzinfo=None)
+    previous = await _stop_timetable(db, stop_id, day - timedelta(days=1)) if clock < _DAY_START else {}
+    return merge_departures(await _stop_timetable(db, stop_id, day), previous, clock)
 
 
 async def get_board(db: AsyncSession, ars_id: str, now: datetime | None = None) -> dict | None:
@@ -190,7 +204,7 @@ async def get_board(db: AsyncSession, ars_id: str, now: datetime | None = None) 
         "realtime_available": available,
         "data_at": payload["cached_at"] if available else None,
         "routes": rows,
-        "departures": await _stop_departures(db, stop_id, service_day(now)) if stop_id else [],
+        "departures": await _stop_departures(db, stop_id, now) if stop_id else [],
     }
 
 

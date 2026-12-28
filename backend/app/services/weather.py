@@ -4,7 +4,14 @@ import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from app.core.cache import get_cached_json, get_or_fetch_with_lock, get_redis, set_cached_json
+from app.core.cache import (
+    get_cached_json,
+    get_or_fetch_with_lock,
+    get_redis,
+    mark_failed,
+    recently_failed,
+    set_cached_json,
+)
 from app.schemas.weather import (
     CurrentWeatherResponse,
     ForecastItem,
@@ -281,7 +288,7 @@ CACHE_TTL_AIR = 3600  # 에어코리아는 시간 단위 발표 — 1h면 충분
 
 # 초단기예보(+1~+6h) — 강수·낙뢰 판정용. 스케줄러 잡 없이 이동지수 계산 시
 # cache-aside 로만 채운다(에어코리아와 같은 패턴). 발표가 매시 30분이라 1h TTL이면
-# 항상 한 회차 이내 신선도이고, 실패는 캐시하지 않아 복구 즉시 반영된다.
+# 항상 한 회차 이내 신선도다. 실패하면 cache.FAILURE_COOLDOWN 동안 다시 부르지 않는다.
 CACHE_KEY_ULTRA_FCST = "weather:ultra_fcst"
 CACHE_TTL_ULTRA_FCST = 3600
 
@@ -373,20 +380,24 @@ def compute_walk_index(
 
 
 async def _get_air_quality_cached() -> dict | None:
-    """에어코리아 실측(정왕동) — 1h 캐시. 미승인/장애 시 None(캐시 안 함: 승인 즉시 반영)."""
+    """에어코리아 실측(정왕동) — 1h 캐시. 미승인/장애 시 None 이고 잠시 뒤에 다시 부른다."""
     cached = await get_cached_json(CACHE_KEY_AIR)
     if cached:
         return cached
+    if await recently_failed(CACHE_KEY_AIR):
+        return None
     from app.services.external.airkorea import fetch_air_quality
 
     air = await fetch_air_quality()
     if air:
         await set_cached_json(CACHE_KEY_AIR, air, CACHE_TTL_AIR)
+    else:
+        await mark_failed(CACHE_KEY_AIR)
     return air
 
 
 async def _get_ultra_fcst_cached() -> dict | None:
-    """초단기예보(+1~+6h) — 1h 캐시. 실패 시 None(캐시 안 함: 복구 즉시 반영).
+    """초단기예보(+1~+6h) — 1h 캐시. 실패 시 None 이고 잠시 뒤에 다시 부른다.
 
     에어코리아(_get_air_quality_cached)와 같은 cache-aside 패턴 — 스케줄러 잡
     없이 이동지수 계산이 필요할 때만 채운다. slots 는 tuple 키라 JSON 으로 갈 때
@@ -399,6 +410,8 @@ async def _get_ultra_fcst_cached() -> dict | None:
             "slots": _deserialize_fcst_map(cached["slots"]),
         }
 
+    if await recently_failed(CACHE_KEY_ULTRA_FCST):
+        return None
     ultra = await fetch_ultra_srt_fcst()
     if ultra:
         await set_cached_json(
@@ -408,6 +421,7 @@ async def _get_ultra_fcst_cached() -> dict | None:
             CACHE_TTL_ULTRA_FCST,
         )
         return {"base_time": ultra["base_time"], "slots": ultra["slots"]}
+    await mark_failed(CACHE_KEY_ULTRA_FCST)
     return None
 
 

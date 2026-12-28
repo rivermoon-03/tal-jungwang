@@ -4,6 +4,7 @@ import useAppStore from '../../stores/useAppStore'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 import { linkProps, navigate } from '../../lib/nav'
 import { DEFAULT_STOP, PLACES, getStop, placeOf } from '../../data/stops'
+import MapBoundary from '../map/MapBoundary'
 import { AcrossButton, StopHead, StopRows } from '../transit/StopCard'
 import TodayBrief from './TodayBrief'
 
@@ -24,21 +25,27 @@ export default function HomePage() {
     if (place.name === '서울') navigate(`/transit?place=${encodeURIComponent(place.name)}`)
   }
 
+  const places = (
+    <div role="group" aria-label="장소" className="no-scrollbar absolute inset-x-0 top-0 z-10 flex gap-1.5 overflow-x-auto px-3 py-2.5 md:right-16">
+      {PLACES.map((p) => {
+        const on = p.name === placeOf(stop.id)
+        return (
+          <button key={p.name} type="button" aria-pressed={on} onClick={() => pickPlace(p)} className={`h-10 flex-none whitespace-nowrap rounded-full px-3.5 text-f14 shadow-md ${on ? 'bg-ink font-extrabold text-surface' : 'bg-surface text-ink'}`}>
+            {p.name}
+          </button>
+        )
+      })}
+    </div>
+  )
+
   const map = (
-    <Suspense fallback={<div className="min-h-0 flex-1 bg-surface-3" />}>
-      <StopMap selected={stop.id} onSelect={select} className="min-h-0 flex-1">
-        <div role="group" aria-label="장소" className="no-scrollbar absolute inset-x-0 top-0 z-10 flex gap-1.5 overflow-x-auto px-3 py-2.5 md:right-16">
-          {PLACES.map((p) => {
-            const on = p.name === placeOf(stop.id)
-            return (
-              <button key={p.name} type="button" aria-pressed={on} onClick={() => pickPlace(p)} className={`h-10 flex-none whitespace-nowrap rounded-full px-3.5 text-f14 shadow-md ${on ? 'bg-ink font-extrabold text-surface' : 'bg-surface text-ink'}`}>
-                {p.name}
-              </button>
-            )
-          })}
-        </div>
-      </StopMap>
-    </Suspense>
+    <MapBoundary className="min-h-0 flex-1" overlay={places}>
+      <Suspense fallback={<div className="min-h-0 flex-1 bg-surface-3" />}>
+        <StopMap selected={stop.id} onSelect={select} className="min-h-0 flex-1">
+          {places}
+        </StopMap>
+      </Suspense>
+    </MapBoundary>
   )
 
   const panel = (

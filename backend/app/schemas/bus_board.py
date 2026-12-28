@@ -20,6 +20,7 @@ class BoardRoute(BaseModel):
 class BoardDeparture(BaseModel):
     route_no: str
     times: list[str]
+    previous_day: bool = False  # 전날 운행의 심야편이 남아 있어 전날 표를 보낸 것
 
 
 class BoardResponse(BaseModel):

@@ -69,7 +69,7 @@ export default function RoadPage({ dir }) {
         <Section title="시간대별 평균 속도">
           <div className="px-4 pb-4">
             <Segmented label="요일" options={DAYS} value={day} onChange={setDay} />
-            <SpeedChart key={`${d.value}${day}`} data={flow.data} loading={flow.loading} dayLabel={DAYS.find((x) => x.value === day).label} nowSlot={nowSlot} />
+            <SpeedChart key={`${d.value}${day}`} data={flow.data} loading={flow.loading} error={flow.error} dayLabel={DAYS.find((x) => x.value === day).label} nowSlot={nowSlot} />
           </div>
         </Section>
       </PageBody>
@@ -77,11 +77,11 @@ export default function RoadPage({ dir }) {
   )
 }
 
-function SpeedChart({ data, loading, dayLabel, nowSlot }) {
+function SpeedChart({ data, loading, error, dayLabel, nowSlot }) {
   const slots = speedSlots(data?.points)
   const known = slots.filter((s) => s.speed != null)
   const [picked, setPicked] = useState(null)
-  if (!known.length) return <p className="py-6 text-f15 text-ink-2">{loading ? '기록을 불러오는 중이에요' : '아직 모인 기록이 없어요'}</p>
+  if (!known.length) return <p className="py-6 text-f15 text-ink-2">{loading ? '기록을 불러오는 중이에요' : error ? '기록을 불러오지 못했어요' : '아직 모인 기록이 없어요'}</p>
   const jam = jamRange(slots)
   const shown = known.find((s) => s.at === (picked ?? nowSlot)) ?? jam?.low ?? known[0]
   return (

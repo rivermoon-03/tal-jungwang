@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { useCafeteriaMenu } from '../../hooks/useCafeteria'
 import { useSchoolBoardNotices } from '../../hooks/useMore'
 import { linkProps } from '../../lib/nav'
-import { getTodayDayKey, isMenuWeekStale } from '../../utils/cafeteriaDays'
+import { extractDayKeys, getTodayDayKey, isMenuWeekStale } from '../../utils/cafeteriaDays'
 import { formatNoticeDday, noticeDdayNumber } from '../../utils/noticeDeadline'
 import { parseMealTimeRange } from '../cafeteria/mealMenu'
 import { clockToMinutes, nowMinutes } from '../transit/format'
@@ -12,7 +12,7 @@ import DdayBadge from '../notices/DdayBadge'
 /** 학생식당에서 지금 먹을 수 있거나 다음에 열리는 끼니 */
 function nextMeal(menu, nowMin) {
   const section = menu?.cafeterias?.find((c) => c.name.includes('학생식당'))
-  const keys = Object.keys(section?.meals?.[0]?.by_day ?? {})
+  const keys = extractDayKeys(section, menu?.week_start, menu?.year)
   if (!section) return '식단을 불러오지 못했어요'
   if (isMenuWeekStale(menu.week_start, menu.year, keys)) return '이번 주 식단이 아직 안 올라왔어요'
   const today = getTodayDayKey(menu.week_start, menu.year, keys)

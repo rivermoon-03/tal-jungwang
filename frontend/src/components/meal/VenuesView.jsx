@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, MapPin } from 'lucide-react'
 import { useNow } from '../../hooks/useNow'
-import { useSubwayDay } from '../../hooks/useTransit'
+import { useSubwayToday } from '../../hooks/useTransit'
 import { linkProps } from '../../lib/nav'
 import Segmented from '../kit/Segmented'
 import { Empty, Section } from '../kit/layout'
@@ -17,8 +17,8 @@ export default function VenuesView() {
   const now = new Date(useNow(60_000))
   const [view, setView] = useState('open')
   // 공휴일인지는 서버 달력만 안다. 시간표 응답이 함께 알려준다.
-  const { data } = useSubwayDay()
-  const groups = venuesByPlace(now, { onlyOpen: view === 'open', isHoliday: Boolean(data?.is_holiday) })
+  const { today } = useSubwayToday()
+  const groups = venuesByPlace(now, { onlyOpen: view === 'open', isHoliday: Boolean(today?.is_holiday) })
   const count = groups.reduce((n, g) => n + g.rows.filter((r) => r.state.open).length, 0)
   return (
     <div className="pb-6 md:mx-auto md:max-w-[1240px] md:p-5">

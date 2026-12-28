@@ -66,7 +66,7 @@ export default function StopMap({ selected, onSelect, className, children }) {
   const grouped = zoom < PLACE_ZOOM
   const items = useMemo(() => {
     if (!map) return []
-    if (!grouped) return mapStops.map((s) => ({ lat: s.lat, lng: s.lng, z: s.id === selected ? 5 : 2, node: stopNode(s, s.id === selected, onSelect) }))
+    if (!grouped) return mapStops.map((s) => ({ key: s.id, lat: s.lat, lng: s.lng, z: s.id === selected ? 5 : 2, node: stopNode(s, s.id === selected, onSelect) }))
     return PLACES.map((p) => ({ place: p, stops: p.stops.map(getStop).filter((s) => s.lat) }))
       .filter((p) => p.stops.length)
       .map(({ place, stops }) => {
@@ -77,7 +77,7 @@ export default function StopMap({ selected, onSelect, className, children }) {
           map.easeTo({ center: [first.lng, first.lat], zoom: DEFAULT_ZOOM, duration: 400 })
           onSelect(first.id)
         }
-        return { lat, lng, z: 3, node: placeNode(place, pick) }
+        return { key: place.name, lat, lng, z: 3, node: placeNode(place, pick) }
       })
   }, [map, grouped, selected, onSelect])
   useMarkers(map, items)

@@ -64,6 +64,18 @@ async def set_cached_json(key: str, value: dict | list, ttl: int) -> None:
         logger.warning("Cache write failed [%s]: %s", key, exc)
 
 
+# 외부 원본이 실패했을 때 다시 부르기까지 쉬는 시간. 요청마다 다시 부르면 장애가 길어진다.
+FAILURE_COOLDOWN = 120
+
+
+async def recently_failed(key: str) -> bool:
+    return await get_cached_json(f"{key}:failed") is not None
+
+
+async def mark_failed(key: str) -> None:
+    await set_cached_json(f"{key}:failed", {"failed": True}, FAILURE_COOLDOWN)
+
+
 async def delete_keys(pattern: str) -> int:
     """glob 패턴에 매칭되는 캐시 키를 모두 삭제한다. 삭제한 키 수 반환 (오류 시 0).
 

@@ -93,18 +93,28 @@ export function useMap({ lat, lng, zoom }) {
   return { ref, map, view, styleKey, failed }
 }
 
-/** 마커 목록을 올리고, 목록이 바뀌면 갈아 끼운다. items: [{ lat, lng, node, z }] */
+/**
+ * 마커 목록을 올리고, 목록이 바뀌면 갈아 끼운다. items: [{ key, lat, lng, node, z }]
+ * 갈아 끼우면 키보드 포커스가 사라지므로 같은 key 의 새 마커로 옮긴다.
+ */
 export function useMarkers(map, items) {
+  const focused = useRef(null)
   useEffect(() => {
     if (!map) return undefined
-    const markers = items.map(({ lat, lng, node, z = 1 }) => {
+    const markers = items.map(({ key, lat, lng, node, z = 1 }) => {
       // 라이브러리가 마커 요소에 transform 을 쓰므로 우리 모양은 안쪽 요소에 둔다.
       const holder = document.createElement('div')
       holder.style.zIndex = z
       holder.append(node)
-      return new maplibre.Marker({ element: holder, anchor: 'center' }).setLngLat([lng, lat]).addTo(map)
+      const marker = new maplibre.Marker({ element: holder, anchor: 'center' }).setLngLat([lng, lat]).addTo(map)
+      if (key != null && key === focused.current) node.focus({ preventScroll: true })
+      return { key, node, marker }
     })
-    return () => markers.forEach((m) => m.remove())
+    focused.current = null
+    return () => {
+      focused.current = markers.find((m) => m.node.contains(document.activeElement))?.key ?? null
+      markers.forEach((m) => m.marker.remove())
+    }
   }, [map, items])
 }
 

@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import date, datetime, time
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
@@ -143,3 +143,19 @@ def test_log_puts_after_midnight_arrival_on_the_previous_service_day():
         {"date": "2026-12-28", "arrivals": [["00:12", "3289", None]]},
         {"date": "2026-12-21", "arrivals": [["17:09", "3286", 1]]},
     ]
+
+
+def test_departures_use_the_previous_day_only_while_a_late_bus_remains():
+    """토요일 00:10. 금요일 3400 은 00:30 이 남았고 5602 는 끝났다."""
+    saturday = {"3400": ["05:40", "23:50"], "5602": ["06:00"]}
+    friday = {"3400": ["05:40", "00:30"], "5602": ["05:30", "00:00"]}
+    rows = {r["route_no"]: r for r in bus_board.merge_departures(saturday, friday, time(0, 10))}
+    assert (rows["3400"]["previous_day"], rows["3400"]["times"][-1]) == (True, "00:30")
+    assert (rows["5602"]["previous_day"], rows["5602"]["times"]) == (False, ["06:00"])
+    after = {r["route_no"]: r["previous_day"] for r in bus_board.merge_departures(saturday, friday, time(0, 40))}
+    assert after == {"3400": False, "5602": False}
+
+
+def test_departures_ignore_the_previous_day_after_four():
+    [row] = bus_board.merge_departures({"3400": ["05:40"]}, {"3400": ["00:30"]}, time(4, 0))
+    assert row["previous_day"] is False

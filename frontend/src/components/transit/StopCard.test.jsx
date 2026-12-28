@@ -6,7 +6,8 @@ const api = vi.hoisted(() => ({ board: null, calendar: null }))
 vi.mock('../../hooks/useTransit', () => ({
   useBoard: () => ({ data: api.board, loading: false, error: api.board ? null : new Error('down'), ageSec: 0 }),
   useShuttleCalendar: () => ({ data: api.calendar, loading: false, error: null }),
-  useSubwayDay: () => ({ data: null, loading: true }),
+  useSubwayToday: () => ({ today: null, previous: null, loading: false, error: new Error('down') }),
+  useRouteTimetableToday: () => ({ today: null, previous: null, loading: false, error: new Error('down') }),
 }))
 
 import { StopRows } from './StopCard'
@@ -56,4 +57,13 @@ it('셔틀은 지금 기간의 다음 편을, 쉬는 날에는 운행이 없다�
   api.calendar = { ...api.calendar, day_type: 'sunday' }
   rerender(<StopRows stop={{ ...getStop('shuttle-campus') }} />)
   expect(screen.getByRole('link')).toHaveTextContent('오늘 운행 없음')
+})
+
+it('시간표를 못 받은 것을 운행 종료로 적지 않는다', () => {
+  const { unmount } = render(<StopRows stop={getStop('subway-jeongwang')} />)
+  expect(screen.getByText('지하철 시간표를 불러오지 못했어요')).toBeInTheDocument()
+  unmount()
+  render(<StopRows stop={getStop('seoul')} />)
+  expect(screen.getAllByText('확인 불가')).toHaveLength(4)
+  expect(screen.queryByText('운행 종료')).toBeNull()
 })

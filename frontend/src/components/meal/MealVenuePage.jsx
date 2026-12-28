@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { MapPin, Phone } from 'lucide-react'
 import { ALL_VENUES } from '../../data/cafeteriaVenues'
 import { useCafeteriaMenu } from '../../hooks/useCafeteria'
-import { useSubwayDay } from '../../hooks/useTransit'
-import { buildDayLabelMap, getTodayDayKey } from '../../utils/cafeteriaDays'
+import { useSubwayToday } from '../../hooks/useTransit'
+import { buildDayLabelMap, extractDayKeys, getTodayDayKey } from '../../utils/cafeteriaDays'
 import Segmented from '../kit/Segmented'
 import { BackBar, Column, Empty, PageBody, Section } from '../kit/layout'
 import { nowMinutes } from '../transit/format'
@@ -19,7 +19,7 @@ const DAYS = [
 
 export default function MealVenuePage({ venueId }) {
   const venue = ALL_VENUES.find((v) => v.id === venueId)
-  const { data: calendar } = useSubwayDay()
+  const { today: calendar } = useSubwayToday()
   const { data: menu } = useCafeteriaMenu()
   if (!venue) return <div><BackBar title="식당, 매점" fallback="/cafeteria" /><Empty>없는 식당이에요</Empty></div>
   const state = venueState(venue, new Date(), Boolean(calendar?.is_holiday))
@@ -84,7 +84,7 @@ function Hours({ venue }) {
 
 function WeekMenu({ section, menu }) {
   const [kind, setKind] = useState(() => currentMealKind(nowMinutes()))
-  const keys = Object.keys(section.meals?.[0]?.by_day ?? {})
+  const keys = extractDayKeys(section, menu.week_start, menu.year)
   const labels = buildDayLabelMap(menu.week_start, menu.year, keys)
   const today = getTodayDayKey(menu.week_start, menu.year, keys)
   const kinds = MEAL_KINDS.filter((k) => keys.some((d) => pickMeal(section, k, d)))
@@ -93,7 +93,7 @@ function WeekMenu({ section, menu }) {
     <Section title="주간 식단">
       <Segmented className="mx-4 mb-2" label="끼니" options={kinds.map((k) => ({ value: k, label: k }))} value={active} onChange={setKind} />
       <ul>
-        {Object.keys(labels).map((d) => {
+        {keys.map((d) => {
           const meal = pickMeal(section, active, d)
           const [main, ...sides] = meal?.items ?? []
           return (

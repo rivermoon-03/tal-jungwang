@@ -1,16 +1,18 @@
-import { departures } from './format'
+import { serviceMinutes, upcoming } from './format'
 import { hourRows } from './shuttleCalendar'
 
 /**
- * 시간표 한 장. items: [{ time, note, tag }]
- * nowMin 을 주면 지난 시각을 흐리게, 다음 시각을 빨갛게 표시한다. onPick 을 주면 시각을 누를 수 있다.
+ * 시간표 한 장. items: [{ time, note, tag, id }], id 는 같은 시각이 두 번 나올 때만 준다.
+ * now(운행일 기준 분)를 주면 지난 시각을 흐리게, 다음 시각을 빨갛게 표시한다. onPick 을 주면 시각을 누를 수 있다.
  */
-export default function TimeGrid({ items, nowMin = null, onPick, picked, toneOf, showLast = true }) {
-  const live = nowMin != null
-  const { now, next, last } = departures(items.map((i) => i.time), nowMin ?? 0)
+export default function TimeGrid({ items, now = null, onPick, picked, toneOf, showLast = true }) {
+  const live = now != null
+  const times = items.map((i) => i.time)
+  const next = live ? upcoming(times, now, 1)[0]?.time : null
+  const last = Math.max(...times.map(serviceMinutes))
   return (
     <div className="tabular-nums">
-      {hourRows(items).map(({ hour, spans, times }) => {
+      {hourRows(items).map(({ hour, spans, times: list }) => {
         const isNow = live && hour === Math.floor(now / 60)
         return (
           <div key={hour} className={`flex border-t border-line-soft ${isNow ? 'bg-accent-bg' : ''}`}>
@@ -19,8 +21,8 @@ export default function TimeGrid({ items, nowMin = null, onPick, picked, toneOf,
               {spans.map((s) => (
                 <span key={s} className="px-1.5 text-f14 font-extrabold text-accent-ink">{s}</span>
               ))}
-              {times.map((x) => (
-                <Time key={x.time} item={x} past={live && x.total < now} next={live && x.time === next} last={showLast && x.time === last} onPick={onPick} on={picked === x.time} tone={toneOf?.(x)} />
+              {list.map((x) => (
+                <Time key={x.id ?? x.time} item={x} past={live && x.total < now} next={x.time === next} last={showLast && x.total === last} onPick={onPick} on={onPick != null && picked === (x.id ?? x.time)} tone={toneOf?.(x)} />
               ))}
             </span>
           </div>
@@ -42,7 +44,7 @@ function Time({ item, past, next, last, onPick, on, tone }) {
   const cls = `inline-flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-f16 ${color}`
   if (!onPick) return <span className={cls}>{body}</span>
   return (
-    <button type="button" aria-pressed={on} aria-label={item.time} onClick={() => onPick(item.time)} className={`${cls} ${past && !on ? 'underline decoration-line-strong underline-offset-4' : ''}`}>
+    <button type="button" aria-pressed={on} aria-label={item.time} onClick={() => onPick(item.id ?? item.time)} className={`${cls} ${past && !on ? 'underline decoration-line-strong underline-offset-4' : ''}`}>
       {body}
     </button>
   )

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { readPersisted, writePersisted } from './apiPersist'
 
 const BASE = '/api/v1'
@@ -187,6 +187,12 @@ export function useApi(path, { interval = null, enabled = true, ttl = 0 } = {}) 
   const [error, setError] = useState(null)
   const [fetchedAt, setFetchedAt] = useState(initial?.fetchedAt ?? null)
 
+  // path 를 바꾼 뒤 늦게 도착한 이전 path 의 응답이 지금 화면을 덮지 않게 한다.
+  const currentPath = useRef(path)
+  useEffect(() => {
+    currentPath.current = path
+  }, [path])
+
   const fetchData = useCallback(async () => {
     if (!enabled) {
       setLoading(false)
@@ -194,13 +200,14 @@ export function useApi(path, { interval = null, enabled = true, ttl = 0 } = {}) 
     }
     try {
       const result = await fetchDedup(path)
+      if (currentPath.current !== path) return
       setData(result)
       setFetchedAt(Date.now())
       setError(null)
     } catch (err) {
-      setError(err)
+      if (currentPath.current === path) setError(err)
     } finally {
-      setLoading(false)
+      if (currentPath.current === path) setLoading(false)
     }
   }, [path, enabled])
 

@@ -7,6 +7,7 @@ import { tjLineColor } from '../common/lineColor'
 import { BackBar, Column, Empty, PageBody, Section } from '../kit/layout'
 import { AcrossButton, StopHead, StopRows } from './StopCard'
 import TimeGrid from './TimeGrid'
+import { departuresOf } from './board'
 import { nowMinutes } from './format'
 import { routeHref } from './routeInfo'
 
@@ -55,7 +56,7 @@ function StopList({ current }) {
 function StopTimetables({ stop }) {
   const { data } = useBoard(stop.id)
   useNow(30_000)
-  const list = data?.departures ?? []
+  const list = departuresOf(data, nowMinutes())
   if (!data) return null
   if (!list.length)
     return (
@@ -65,12 +66,12 @@ function StopTimetables({ stop }) {
     )
   return list.map((d) => (
     <Section
-      key={d.route_no}
-      title={<span style={{ color: tjLineColor(d.route_no) }}>{d.route_no}</span>}
+      key={d.route}
+      title={<span style={{ color: tjLineColor(d.route) }}>{d.route}</span>}
       sub="오늘 출발 시각"
-      trailing={<a {...linkProps(routeHref(d.route_no, stop.id))} className="text-f14 text-ink-2">노선 보기</a>}
+      trailing={<a {...linkProps(routeHref(d.route, stop.id))} className="text-f14 text-ink-2">노선 보기</a>}
     >
-      <TimeGrid items={d.times.map((time) => ({ time }))} nowMin={nowMinutes()} />
+      <TimeGrid items={d.times.map((time) => ({ time }))} now={d.now} />
     </Section>
   ))
 }

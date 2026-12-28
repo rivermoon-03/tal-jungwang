@@ -26,7 +26,7 @@ export function clockToMinutes(hhmm) {
 
 // 04시 이전 출발은 전날 운행의 끝이다. 백엔드(push_notifier, bus, subway)와 같은 경계다.
 const SERVICE_DAY_START_MIN = 4 * 60
-const DAY_MIN = 24 * 60
+export const DAY_MIN = 24 * 60
 
 /** "HH:MM" → 운행일 기준 분. 00:30 은 1470 이 되어 23:50 뒤에 온다. */
 export function serviceMinutes(hhmm) {
@@ -35,19 +35,23 @@ export function serviceMinutes(hhmm) {
 }
 
 /**
- * 하루 시간표에서 다음 출발과 막차. nowMin 은 자정 기준 지금 분이다.
- * 자정 뒤에는 전날 운행이 남아 있으면 그 운행을, 다 끝났으면 오늘 첫차를 다음으로 본다.
+ * 지금 볼 시간표를 고른다. 04시 전에는 전날 표에 아직 남은 심야편이 있으면 그 표를, 없으면 오늘 표를 쓴다.
+ * 평일과 휴일이 바뀌는 밤에 두 표가 달라서 하나로는 막차를 맞힐 수 없다.
+ * now 는 고른 표의 운행일 기준 분이다.
  */
-export function departures(times, nowMin) {
-  const list = (times ?? [])
-    .map((raw) => ({ raw, total: serviceMinutes(raw) }))
-    .filter((x) => x.total != null)
-    .sort((a, b) => a.total - b.total)
+export function pickTable(today, previous, nowMin) {
   const late = nowMin + DAY_MIN
-  const isLateNight = nowMin >= 0 && nowMin < SERVICE_DAY_START_MIN && list.some((x) => x.total >= late)
-  const now = isLateNight ? late : nowMin
-  const next = list.find((x) => x.total >= now)
-  return { now, next: next?.raw ?? null, wait: next ? next.total - now : null, last: list.at(-1)?.raw ?? null }
+  if (nowMin < SERVICE_DAY_START_MIN && previous?.some((t) => serviceMinutes(t) >= late)) return { times: previous, now: late, isPrevious: true }
+  return { times: today ?? [], now: nowMin, isPrevious: false }
+}
+
+/** 남은 출발 시각. now 는 운행일 기준 분이다. */
+export function upcoming(times, now, limit = 2) {
+  return (times ?? [])
+    .map((time) => ({ time, wait: serviceMinutes(time) - now }))
+    .filter((t) => t.wait >= 0)
+    .sort((a, b) => a.wait - b.wait)
+    .slice(0, limit)
 }
 
 export function nowMinutes(now = new Date()) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBoard, busyRange, destLabel, nearestArrival, upcoming } from './board'
+import { buildBoard, busyRange, departuresOf, destLabel, nearestArrival } from './board'
 
 const bus = (seconds, extra = {}) => ({ seconds, stops_away: 3, crowded: 1, seats: -1, plate: '3289', ...extra })
 const known = ['시흥33', '5602', '3400']
@@ -21,7 +21,7 @@ describe('buildBoard', () => {
     const { rows } = buildBoard(board, { nowMin: at(17, 20), ageSec: 0, known })
     const live = rows.find((r) => r.route === '시흥33')
     expect([live.main, live.next, live.position]).toEqual(['3분', '12분', '3정거장 전'])
-    const later = buildBoard(board, { nowMin: at(17, 22), ageSec: 180, known }).rows.find((r) => r.route === '시흥33')
+    const later = buildBoard(board, { nowMin: at(17, 22), ageSec: 149, known }).rows.find((r) => r.route === '시흥33')
     expect(later.main).toBe('곧 도착')
   })
 
@@ -36,17 +36,25 @@ describe('buildBoard', () => {
     expect(others.map((r) => r.route)).toEqual(['25'])
   })
 
+  it('갱신이 끊기면 곧 도착으로 굳지 않고 시간표로 바꾼다', () => {
+    const { down, rows } = buildBoard(board, { nowMin: at(18, 20), ageSec: 3600, known, fallbackRoutes: ['시흥33'] })
+    expect(down).toBe(true)
+    expect(rows.map((r) => [r.route, r.kind])).toEqual([['5602', 'timetable']])
+  })
+
+  it('도착 예정에서 1분 넘게 지난 버스는 뺀다', () => {
+    const one = { ...board, routes: [{ route_no: '시흥33', destination: '시흥시청역', stop_seq: 26, buses: [bus(20), bus(700)] }] }
+    const [row] = buildBoard(one, { nowMin: at(17, 20), ageSec: 100, known }).rows.filter((r) => r.route === '시흥33')
+    expect(row.buses).toHaveLength(1)
+    expect(row.main).toBe('10분')
+  })
+
   it('실시간을 못 받으면 서는 노선 이름은 남긴다', () => {
     const down = { realtime_available: false, routes: [], departures: board.departures }
     const { rows, quiet } = buildBoard(down, { nowMin: at(17, 20), known, fallbackRoutes: ['시흥33', '5602'] })
     expect(rows.map((r) => r.route)).toEqual(['5602'])
     expect(quiet.map((r) => r.route)).toEqual(['시흥33'])
   })
-})
-
-it('자정을 넘긴 막차를 오늘 운행으로 센다', () => {
-  expect(upcoming(['05:30', '23:50', '00:30'], at(23, 55))).toEqual([{ time: '00:30', wait: 35 }])
-  expect(upcoming(['05:30', '23:50', '00:30'], at(0, 10))).toEqual([{ time: '00:30', wait: 20 }])
 })
 
 it('종점 이름을 줄이고 모르는 이름은 그대로 둔다', () => {
@@ -62,6 +70,16 @@ it('가까운 기록을 찾고 너무 멀면 없다고 한다', () => {
 
 it('표본이 적은 구간은 붐비는 시간에서 뺀다', () => {
   const p = (hour, minute, ratio, reliable = true) => ({ hour, minute, ratio, reliable })
-  expect(busyRange([p(8, 0, 0.9, false), p(17, 0, 0.5), p(18, 0, 0.6), p(19, 0, 0.1)])).toEqual([at(17), at(18, 30)])
+  expect(busyRange([p(8, 0, 0.9, false), p(17, 0, 0.5), p(17, 30, 0.6), p(18, 0, 0.6), p(19, 0, 0.1)])).toEqual([at(17), at(18, 30)])
   expect(busyRange([p(17, 0, 0.1)])).toBeNull()
+})
+
+it('아침과 저녁이 따로 붐비면 더 심한 쪽만 적는다', () => {
+  const p = (hour, ratio) => ({ hour, minute: 0, ratio, reliable: true })
+  expect(busyRange([p(8, 0.6), p(12, 0.02), p(18, 0.5)])).toEqual([at(8), at(8, 30)])
+})
+
+it('전날 운행의 심야편은 전날 기준으로 센다', () => {
+  const board = { departures: [{ route_no: '3400', times: ['23:50', '00:30'], previous_day: true }, { route_no: '5602', times: ['05:30'], previous_day: false }] }
+  expect(departuresOf(board, 10).map((d) => d.now)).toEqual([1450, 10])
 })
