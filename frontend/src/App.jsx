@@ -6,17 +6,16 @@ import { navigate, transitionKind, useLocation } from './lib/nav'
 import AppShell from './components/shell/AppShell'
 import PWAInstallBanner from './components/layout/PWAInstallBanner'
 import HomePage from './components/home/HomePage'
+import { DEFAULT_STOP, toStopId } from './data/stops'
 import { lazyWithReload } from './utils/lazyWithReload'
 
 // 첫 화면(홈)만 바로 싣고 나머지 탭은 들어갈 때 받는다.
 const TransitPage = lazyWithReload(() => import('./components/transit/TransitPage'))
-const BusRoutePage = lazyWithReload(() => import('./components/transit/BusRoutePage'))
-const SubwayTimetablePage = lazyWithReload(() =>
-  import('./components/transit/TimetablePages').then((m) => ({ default: m.SubwayTimetablePage })),
-)
-const ShuttleTimetablePage = lazyWithReload(() =>
-  import('./components/transit/TimetablePages').then((m) => ({ default: m.ShuttleTimetablePage })),
-)
+const StopPage = lazyWithReload(() => import('./components/transit/StopPage'))
+const RoutePage = lazyWithReload(() => import('./components/transit/RoutePage'))
+const ShuttlePage = lazyWithReload(() => import('./components/transit/ShuttlePage'))
+const SubwayPage = lazyWithReload(() => import('./components/transit/SubwayPage'))
+const RoadPage = lazyWithReload(() => import('./components/transit/RoadPage'))
 const SchoolFoodPage = lazyWithReload(() => import('./components/meal/SchoolFoodPage'))
 const MealVenuePage = lazyWithReload(() => import('./components/meal/MealVenuePage'))
 const MorePage = lazyWithReload(() => import('./pages/MorePage'))
@@ -45,12 +44,15 @@ function decode(s) {
 
 export function Page({ pathname, query }) {
   if (pathname === '/') return <HomePage />
-  if (pathname === '/transit') return <TransitPage />
+  if (pathname === '/transit') return <TransitPage place={query.get('place')} />
+  if (pathname.startsWith('/transit/stop/')) return <StopPage stopId={toStopId(decode(pathname.slice('/transit/stop/'.length)))} />
   if (pathname.startsWith('/transit/bus/')) {
-    return <BusRoutePage route={decode(pathname.slice('/transit/bus/'.length))} stop={query.get('stop')} view={query.get('view')} category={query.get('cat')} />
+    return <RoutePage routeNo={decode(pathname.slice('/transit/bus/'.length))} stopId={toStopId(query.get('stop'))} seq={Number(query.get('seq')) || null} />
   }
-  if (pathname === '/transit/subway/timetable') return <SubwayTimetablePage dirKey={query.get('key')} />
-  if (pathname === '/transit/shuttle/timetable') return <ShuttleTimetablePage dir={Number(query.get('dir') ?? 1)} />
+  // '/timetable' 이 붙은 주소는 예전 화면의 것이다. 쿼리 이름은 그대로 쓴다.
+  if (pathname.startsWith('/transit/subway')) return <SubwayPage dirKey={query.get('key')} />
+  if (pathname.startsWith('/transit/shuttle')) return <ShuttlePage dir={Number(query.get('dir') ?? 1)} />
+  if (pathname.startsWith('/transit/road')) return <RoadPage dir={query.get('dir')} />
   if (pathname === '/cafeteria') return <SchoolFoodPage />
   if (pathname.startsWith('/cafeteria/')) return <MealVenuePage venueId={decode(pathname.slice('/cafeteria/'.length))} />
   if (pathname.startsWith('/more')) return <MorePage />
@@ -73,15 +75,12 @@ export default function App() {
     if (legacy) navigate(legacy, { replace: true })
   }, [legacy])
 
-  // PWA 숏컷 등교, 하교 모드(?commute=up|down). 세션 동안만 방향을 고정하고 쿼리는 지운다.
+  // 예전에 설치한 PWA 숏컷(?commute=up|down). 정왕역 셔틀과 학교 앞 정류장을 연다.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const commute = params.get('commute')
+    const commute = new URLSearchParams(window.location.search).get('commute')
     if (commute !== 'up' && commute !== 'down') return
-    useAppStore.getState().setDirectionOverride(commute === 'up' ? '등교' : '하교')
-    params.delete('commute')
-    const qs = params.toString()
-    window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''))
+    useAppStore.getState().setSelectedStop(commute === 'up' ? 'shuttle-station' : DEFAULT_STOP)
+    navigate('/', { replace: true })
   }, [])
 
   return (

@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { departures, minutesLabel, stopsLabel, groupByHour, delayVerdict, historyDelta, isSoon } from './format'
 
 describe('minutesLabel', () => {
-  it('90초 미만은 곧 도착, 그 외는 반올림 분', () => {
+  it('90초 미만은 곧 도착, 그 외는 내림한 분', () => {
     expect(minutesLabel(30)).toBe('곧 도착')
-    expect(minutesLabel(150)).toBe('3분')
+    expect(minutesLabel(150)).toBe('2분')
+    expect(minutesLabel(239)).toBe('3분')
     expect(minutesLabel(null)).toBe(null)
   })
   it('3분 이하만 임박', () => {

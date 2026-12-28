@@ -32,30 +32,26 @@
   --dur-motion-sheet: 140ms;
 
   /* ── 디자인 시스템 v1 semantic 토큰 (DESIGN.md §2, Radix sage+teal) ── */
-  --tj-bg:          #fbfdfc;  /* sage1 */
+  --tj-bg:          #f2f3f5;
   --tj-surface:     #ffffff;
-  --tj-surface-2:   #f7f9f8;  /* sage2 */
-  --tj-surface-3:   #eef1f0;  /* sage3 — elevated(시트/팝오버) */
-  --tj-line:        #d7dad9;  /* sage6 */
-  --tj-line-strong: #cbcfcd;  /* sage7 — 강조 보더 */
-  --tj-ink:         #1a211e;  /* sage12 */
-  --tj-ink-2:       #5f6563;  /* sage11 */
-  --tj-mute:        #868e8b;  /* sage9 */
-  --tj-accent:      #12a594;  /* teal9 — 라이트/다크 동일 */
-  --tj-accent-hover:#0d9b8a;  /* teal10 */
-  --tj-accent-ink:  #008573;  /* teal11 */
-  --tj-accent-bg:   #e0f8f3;  /* teal3 */
-  --tj-focus-ring:  rgba(18, 165, 148, .40);
-
-  /* 상태 semantic(DESIGN.md §2 하단): 임박=amber · 여유=green · 지연=red · 실시간=accent */
-  --tj-imminent:     #f59e0b;
-  --tj-imminent-bg:  #fef3c7;
-  --tj-ease:         #16a34a;
-  --tj-delayed:      #dc2626;
-  --tj-delayed-bg:   #fee2e2;
-  --tj-realtime:     #12a594;
-
-  /* 카테고리 칩 팔레트(DESIGN.md "카테고리 칩 팔레트") — sage/teal과 어울리는 최소 채도 5색 + 중립 */
+  --tj-surface-2:   #f6f7f8;
+  --tj-surface-3:   #f0f1f3;
+  --tj-line:        #e4e6e9;
+  --tj-line-strong: #cdd1d6;
+  --tj-ink:         #1c1e21;
+  --tj-ink-2:       #565b62;
+  --tj-mute:        #6a6f76;
+  --tj-accent:      #1f8478;
+  --tj-accent-hover:#1a7368;
+  --tj-accent-ink:  #1d7a6f;
+  --tj-accent-bg:   #e8f3f1;
+  --tj-focus-ring:  rgba(31, 132, 120, .40);
+  --tj-imminent:     #d93a32;
+  --tj-imminent-bg:  #fdeeed;
+  --tj-ease:         #1f8a5f;
+  --tj-delayed:      #d93a32;
+  --tj-delayed-bg:   #fdeeed;
+  --tj-realtime:     #1f8478;
   --tj-chip-green-bg:  #eef5f0; --tj-chip-green-fg:  #3a7a52;
   --tj-chip-blue-bg:   #e6efff; --tj-chip-blue-fg:   #2e5fb3;
   --tj-chip-red-bg:    #f5e6e2; --tj-chip-red-fg:    #8a3a2c;
@@ -76,45 +72,48 @@
   --tj-dock-bg: #1a211e;
 
   /* 저강조 배경/보더(레거시 이름 유지, sage 톤으로 재정의) */
-  --tj-mute-2:    #cbcfcd;  /* sage7 */
-  --tj-line-soft: #eef1f0;  /* sage3 */
-  --tj-bg-soft:   #f7f9f8;  /* sage2 */
+  --tj-mute-2:    #b9bec4;
+  --tj-line-soft: #ebecef;
+  --tj-bg-soft:   #f6f7f8;
 
   /* 노선색 (지도 마커용 — 진한 단색 유지) */
-  --line-201:     #2563eb;
-  --line-33:      #0891b2;
-  --line-express: #dc2626;
-  --line-4:       #1B5FAD;
-  --line-suin:    #F5A623;
-  --line-seohae:  #75bf43;
-  --line-shuttle: var(--tj-accent);
+  --line-201:     #2f62b0;
+  --line-33:      #3b7d3c;
+  --line-express: #c43d36;
+  --line-4:       #1f7fb8;
+  --line-suin:    #e0a400;
+  --line-seohae:  #6aa82e;
+  --line-shuttle: #4c5560;
+
+  /* 도로 상황. 색각 검사를 통과한 값이고 화면에서는 늘 낱말과 함께 쓴다. */
+  --road-free: #1f8a5f;
+  --road-slow: #e0992a;
+  --road-jam:  #d93a32;
 }
 
 .dark {
   /* ── 디자인 시스템 v1 다크 토큰 — sage 단일 사다리(#101211~), 순흑 OLED 폐기 ── */
-  --tj-bg:          #101211;  /* sage1 dark */
-  --tj-surface:     #171918;  /* sage2 dark */
-  --tj-surface-2:   #202221;  /* sage3 dark */
-  --tj-surface-3:   #272a29;  /* sage4 dark */
-  --tj-line:        #373b39;  /* sage6 dark */
-  --tj-line-strong: #444947;  /* sage7 dark */
-  --tj-ink:         #eceeed;  /* sage12 dark */
-  --tj-ink-2:       #adb5b2;  /* sage11 dark */
-  --tj-mute:        #717d79;  /* sage10 dark */
-  --tj-accent:      #12a594;  /* teal9 — 라이트와 동일 */
-  --tj-accent-hover:#0eb39e;  /* teal10 dark */
-  --tj-accent-ink:  #0bd8b6;  /* teal11 dark */
-  --tj-accent-bg:   #0d2d2a;  /* teal3 dark */
-  --tj-focus-ring:  rgba(18, 165, 148, .55);
+  --tj-bg:          #0e0f10;
+  --tj-surface:     #17181a;
+  --tj-surface-2:   #202225;
+  --tj-surface-3:   #24272a;
+  --tj-line:        #303337;
+  --tj-line-strong: #43474c;
+  --tj-ink:         #eff0f2;
+  --tj-ink-2:       #b7bcc2;
+  --tj-mute:        #a4a9b0;
+  --tj-accent:      #2a9688;
+  --tj-accent-hover:#33a899;
+  --tj-accent-ink:  #5fbdaf;
+  --tj-accent-bg:   #1d302d;
+  --tj-focus-ring:  rgba(95, 189, 175, .55);
 
-  --tj-imminent:     #ffb224;
-  --tj-imminent-bg:  #2a2000;
-  --tj-ease:         #3dd68c;
-  --tj-delayed:      #ff6369;
-  --tj-delayed-bg:   #3b1219;
-  --tj-realtime:     #12a594;
-
-  /* 카테고리 칩 팔레트(다크) */
+  --tj-imminent:     #ff7a70;
+  --tj-imminent-bg:  #3a201e;
+  --tj-ease:         #3dba84;
+  --tj-delayed:      #ff7a70;
+  --tj-delayed-bg:   #3a201e;
+  --tj-realtime:     #2a9688;
   --tj-chip-green-bg:  #1a2820; --tj-chip-green-fg:  #5fb085;
   --tj-chip-blue-bg:   #1a2030; --tj-chip-blue-fg:   #7aa5e3;
   --tj-chip-red-bg:    #2a1818; --tj-chip-red-fg:    #e07a6a;
@@ -129,9 +128,19 @@
   /* 독: 다크에서도 어두운 떠있는 바 (배경보다 살짝 밝게 구분) */
   --tj-dock-bg: #272a29;  /* sage4 dark */
 
-  --tj-mute-2:    #444947;  /* sage7 dark */
-  --tj-line-soft: #202221;  /* sage3 dark */
+  --tj-mute-2:    #5b6067;
+  --tj-line-soft: #26292c;
   --tj-bg-soft:   #171918;  /* sage2 dark */
+  --line-201:     #86aef0;
+  --line-33:      #7fc17f;
+  --line-express: #f58b84;
+  --line-4:       #6cc0ee;
+  --line-suin:    #e0b04a;
+  --line-seohae:  #9bcf63;
+  --line-shuttle: #b4bcc6;
+  --road-free: #24906a;
+  --road-slow: #bd9000;
+  --road-jam:  #d6303a;
 }
 
 /* ── 긴급 펄스 (디자인 번들) ──────────────────────────── */

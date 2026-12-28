@@ -8,6 +8,7 @@ const TJ_LINE_COLOR = {
   '시흥33':   'var(--line-33)',
   '시흥1':    'var(--line-33)',
   '11-A':     'var(--line-33)',
+  '26-1':     'var(--line-33)',
   '99-2':     'var(--line-33)',
   '3400':     'var(--line-express)',
   '3401':     'var(--line-express)',

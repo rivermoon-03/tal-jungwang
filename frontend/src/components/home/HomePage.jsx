@@ -1,86 +1,81 @@
-import { useWeather } from '../../hooks/useWeather'
-import useEffectiveDirection from '../../hooks/useEffectiveDirection'
-import { useNow } from '../../hooks/useNow'
+import { lazy, Suspense, useCallback, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import useAppStore from '../../stores/useAppStore'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
-import { linkProps } from '../../lib/nav'
-import { sceneOf } from './weatherScene'
-import { isLowEnd, useWeatherMotion } from './useWeatherMotion'
-import { WeatherBackdrop, WeatherNow } from './WeatherHero'
-import { BusCard, MealCard, ShuttleCard, SubwayCard } from './HomeCards'
-import BusBoard from '../transit/BusBoard'
-import SubwayBoard from '../transit/SubwayBoard'
-import ShuttleBoard from '../transit/ShuttleBoard'
+import { linkProps, navigate } from '../../lib/nav'
+import { DEFAULT_STOP, PLACES, getStop, placeOf } from '../../data/stops'
+import { AcrossButton, StopHead, StopRows } from '../transit/StopCard'
+import TodayBrief from './TodayBrief'
 
-const LOW_END = isLowEnd()
-const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+const StopMap = lazy(() => import('../map/StopMap'))
 
-function timeLabel(now) {
-  const d = new Date(now)
-  return `${WEEKDAY[d.getDay()]}요일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
+/** 홈은 지도에서 정류장을 고르는 화면이다. 지도에는 정류장과 마유로 교통만 올린다. */
 export default function HomePage() {
   const isDesktop = useIsDesktop()
-  return isDesktop ? <HomeDesktop /> : <HomeMobile />
-}
+  const saved = useAppStore((s) => s.selectedStop)
+  const setSelected = useAppStore((s) => s.setSelectedStop)
+  const [open, setOpen] = useState(false)
+  const stop = getStop(saved) ?? getStop(DEFAULT_STOP)
+  const select = useCallback((id) => setSelected(id), [setSelected])
 
-function HomeMobile() {
-  const { weather } = useWeather()
-  const { direction } = useEffectiveDirection()
-  const now = useNow(30_000)
-  const scene = sceneOf(weather?.icon, new Date(now))
-  const hhmm = timeLabel(now).split(' ')[1]
-  const motionRef = useWeatherMotion()
+  const pickPlace = (place) => {
+    const target = place.stops.map(getStop).find((s) => s.lat)
+    if (target) select(target.id)
+    if (place.name === '서울') navigate(`/transit?place=${encodeURIComponent(place.name)}`)
+  }
 
-  return (
-    <div ref={motionRef} className="tjw-root relative flex flex-1 flex-col bg-[#101211] pb-2">
-      <WeatherBackdrop scene={scene} height={520} still={LOW_END} />
-      <div className="relative px-[22px] pt-6">
-        <WeatherNow weather={weather} scene={scene} timeLabel={timeLabel(now)} />
-      </div>
-      {/* 화면이 높으면 카드가 독 바로 위로 내려가고, 낮으면 날씨 바로 아래에 붙는다. */}
-      <section aria-label="지금 기준 교통과 학식" className="relative mt-auto flex flex-col gap-2.5 px-3.5 pt-6">
-        <div className="flex items-baseline justify-between px-2">
-          <span className="text-f14 font-bold text-[#adb5b2]">
-            {hhmm} {direction}
-          </span>
-          <a {...linkProps('/transit')} className="text-f14 font-bold text-[#12a594]">
-            교통 전체
-          </a>
+  const map = (
+    <Suspense fallback={<div className="min-h-0 flex-1 bg-surface-3" />}>
+      <StopMap selected={stop.id} onSelect={select} className="min-h-0 flex-1">
+        <div role="group" aria-label="장소" className="no-scrollbar absolute inset-x-0 top-0 z-10 flex gap-1.5 overflow-x-auto px-3 py-2.5 md:right-16">
+          {PLACES.map((p) => {
+            const on = p.name === placeOf(stop.id)
+            return (
+              <button key={p.name} type="button" aria-pressed={on} onClick={() => pickPlace(p)} className={`h-10 flex-none whitespace-nowrap rounded-full px-3.5 text-f14 shadow-md ${on ? 'bg-ink font-extrabold text-surface' : 'bg-surface text-ink'}`}>
+                {p.name}
+              </button>
+            )
+          })}
         </div>
-        <BusCard />
-        <div className="grid grid-cols-2 gap-2.5">
-          <SubwayCard direction={direction} />
-          <MealCard />
-        </div>
-        <ShuttleCard direction={direction} />
-      </section>
-    </div>
+      </StopMap>
+    </Suspense>
   )
-}
 
-function HomeDesktop() {
-  const { weather } = useWeather()
-  const now = useNow(30_000)
-  const scene = sceneOf(weather?.icon, new Date(now))
-  const motionRef = useWeatherMotion()
-  return (
-    <div className="pb-10">
-      <div ref={motionRef} className="tjw-root relative h-[240px] overflow-hidden bg-[#101211]">
-        <WeatherBackdrop scene={scene} height={240} still={LOW_END} />
-        <div className="relative mx-auto max-w-[1200px] px-8 pt-5">
-          <WeatherNow weather={weather} scene={scene} timeLabel={timeLabel(now)} compact />
-        </div>
+  const panel = (
+    <>
+      <StopHead
+        stop={stop}
+        trailing={
+          <a {...linkProps(`/transit/stop/${stop.id}`)} className="flex h-11 flex-none items-center gap-0.5 text-f14 text-ink-2">
+            시간표
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+        }
+      />
+      <AcrossButton stop={stop} onPick={select} />
+      <StopRows key={stop.id} stop={stop} />
+      <TodayBrief />
+    </>
+  )
+
+  if (isDesktop) {
+    return (
+      <div className="flex min-h-0 flex-1">
+        <h1 className="sr-only">정류장 지도</h1>
+        <div className="w-[400px] flex-none overflow-y-auto border-r border-line bg-surface">{panel}</div>
+        <div className="flex min-w-0 flex-1 flex-col">{map}</div>
       </div>
-      <div className="mx-auto grid max-w-[1200px] grid-cols-3 gap-6 px-8 pt-4">
-        <BusBoard />
-        <SubwayBoard />
-        <div className="flex flex-col gap-3">
-          <ShuttleBoard />
-          <div className="pt-2">
-            <MealCard />
-          </div>
-        </div>
+    )
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <h1 className="sr-only">정류장 지도</h1>
+      {map}
+      <div className={`relative z-10 -mt-3 flex-none overflow-y-auto rounded-t-2xl bg-surface shadow-[0_-2px_12px_rgb(0_0_0/.14)] ${open ? 'h-[74%]' : 'h-[48%]'}`}>
+        <button type="button" aria-expanded={open} aria-label={open ? '목록 접기' : '목록 펼치기'} onClick={() => setOpen((v) => !v)} className="sticky top-0 z-10 grid h-6 w-full place-items-center bg-surface">
+          <span className="h-1 w-9 rounded-full bg-line-strong" aria-hidden="true" />
+        </button>
+        <div className="-mt-3">{panel}</div>
       </div>
     </div>
   )

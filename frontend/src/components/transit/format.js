@@ -8,7 +8,8 @@ export const ARRIVING_LABEL = `${IMMINENT_LABEL} 도착`
 export function minutesLabel(sec) {
   if (sec == null) return null
   if (sec <= IMMINENT_THRESHOLD_SEC) return ARRIVING_LABEL
-  return `${Math.round(sec / 60)}분`
+  // 올림이나 반올림을 하면 239초가 4분으로 보여 버스를 놓친다.
+  return `${Math.floor(sec / 60)}분`
 }
 
 export function isSoon(sec) {

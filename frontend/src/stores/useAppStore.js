@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { DEFAULT_STOP, toStopId } from '../data/stops'
 
 /**
  * PC 사이드바의 서브탭(?tab= / ?nav=)을 주소에서 읽어 초기값으로 쓴다.
@@ -44,6 +45,10 @@ const useAppStore = create(
       // 버스 정류장·방향 (각각 독립 상태)
       // station: '한국공학대' | '이마트' | '시흥시청' | '서울'
       // direction: '등교' | '하교'  (정류장별 허용 방향은 busStationConfig에서 정의)
+      // 홈 지도에서 고른 정류장(data/stops.js 의 id). 다음에 앱을 열 때도 여기서 시작한다.
+      selectedStop: DEFAULT_STOP,
+      setSelectedStop: (id) => set({ selectedStop: id }),
+
       selectedBusStation: '한국공학대',
       setBusStation: (station) => set({ selectedBusStation: station }),
       selectedBusDirection: '하교',
@@ -164,7 +169,7 @@ const useAppStore = create(
     }),
     {
       name: 'tal-jungwang',
-      version: 8,
+      version: 9,
       migrate: (state, fromVersion) => {
         if (!state) return state
         // v1 → v2: 버스 그룹 4분할
@@ -218,6 +223,13 @@ const useAppStore = create(
             if (!Array.isArray(state.favorites.keys)) state.favorites.keys = []
           }
         }
+        // v8 → v9: 정류장을 이름이 아니라 정류소 번호로 저장한다.
+        if (fromVersion < 9) {
+          state.selectedStop = toStopId(state.selectedBusStation) ?? DEFAULT_STOP
+          if (Array.isArray(state.favorites?.stations)) {
+            state.favorites = { ...state.favorites, stations: [...new Set(state.favorites.stations.map(toStopId).filter(Boolean))] }
+          }
+        }
         return state
       },
       storage: createJSONStorage(() => {
@@ -250,6 +262,7 @@ const useAppStore = create(
         themeMode: state.themeMode,
         fontScale: state.fontScale,
         favorites: state.favorites,
+        selectedStop: state.selectedStop,
         selectedMode: state.selectedMode,
         selectedSubwayStation: state.selectedSubwayStation,
         selectedBusStation: state.selectedBusStation,
