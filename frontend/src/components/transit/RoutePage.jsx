@@ -16,7 +16,7 @@ import RouteLog from './RouteLog'
 import RouteStats from './RouteStats'
 import RouteTimetable from './RouteTimetable'
 import { buildBoard, destLabel, hhmm } from './board'
-import { nowMinutes, pickTable, upcoming } from './format'
+import { nowMinutes, pickTable, upcoming, waitLabel } from './format'
 import { ORIGIN, directionOf, isPassing, routeHref, routeKind, seqRange, stopSeq } from './routeInfo'
 
 const RouteMap = lazy(() => import('../map/RouteMap'))
@@ -146,7 +146,7 @@ function OriginDepartures({ routeNo, side, now }) {
 function Arrivals({ row, now }) {
   if (row.kind !== 'live') {
     const ended = row.kind === 'ended'
-    return <NextPair current={ended ? { main: '운행 종료', sub: '오늘 막차가 지났어요' } : { main: row.main, sub: row.wait ? `${row.wait}분 뒤, 시간표` : '시간표', soon: row.soon }} next={!ended && row.next !== '막차' ? { main: row.next, sub: '시간표' } : null} />
+    return <NextPair current={ended ? { main: '운행 종료', sub: '오늘 막차가 지났어요' } : { main: row.main, sub: row.wait ? `${waitLabel(row.wait)}, 시간표` : '시간표', soon: row.soon }} next={!ended && row.next !== '막차' ? { main: row.next, sub: '시간표' } : null} />
   }
   const [cur, next] = row.buses
   const show = (b, main, soon) => b && { main, soon, sub: [`${hhmm(now + Math.floor(b.seconds / 60))} 도착`, b.stops_away && `${b.stops_away}정거장 전`].filter(Boolean).join(', ') }

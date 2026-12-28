@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { minutesLabel, pickTable, stopsLabel, upcoming } from './format'
+import { minutesLabel, pickTable, stopsLabel, upcoming, waitLabel } from './format'
 
 describe('minutesLabel', () => {
   it('90초 미만은 곧 도착, 그 외는 내림한 분', () => {
@@ -13,6 +13,10 @@ describe('minutesLabel', () => {
 it('정거장 수는 1 이상일 때만 문구가 된다', () => {
   expect(stopsLabel(0)).toBe(null)
   expect(stopsLabel(4)).toBe('4정거장 전')
+})
+
+it('기다리는 시간이 길면 시간으로 나눠 적는다', () => {
+  expect([5, 60, 306].map(waitLabel)).toEqual(['5분 뒤', '1시간 뒤', '5시간 6분 뒤'])
 })
 
 describe('자정 전후의 시간표', () => {

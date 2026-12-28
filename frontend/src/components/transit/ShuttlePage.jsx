@@ -10,7 +10,7 @@ import { BackBar, Chips, Column, Empty, LinkRow, PageBody, Section, TabBar } fro
 import { Facts, NextPair } from './Facts'
 import RoadSection from './RoadSection'
 import TimeGrid from './TimeGrid'
-import { nowMinutes, upcoming } from './format'
+import { nowMinutes, upcoming, waitLabel } from './format'
 import { ROAD_DIRECTIONS } from './road'
 import { SHUTTLE_DIRECTIONS, currentPeriod, entriesOf, hasReturnTrips, periodGroups, specialNotes } from './shuttleCalendar'
 
@@ -20,7 +20,7 @@ const DAYS = [
   { value: 'sunday', label: '일요일, 공휴일' },
 ]
 
-const pairOf = (t) => t && { main: t.wait === 0 ? '지금 출발' : t.time, sub: t.wait === 0 ? `${t.time} 시간표` : `${t.wait}분 뒤`, soon: t.wait < 4 }
+const pairOf = (t) => t && { main: t.wait === 0 ? '지금 출발' : t.time, sub: t.wait === 0 ? `${t.time} 시간표` : waitLabel(t.wait), soon: t.wait < 4 }
 const shortDate = (d) => d.slice(2).replaceAll('-', '.')
 
 export default function ShuttlePage({ dir }) {
