@@ -20,7 +20,7 @@ from app.schemas.bus import (
     BusTimetableResponse,
 )
 from app.schemas.traffic import CrowdingFlowResponse
-from app.core.cache import get_cached_json, get_or_fetch_with_lock, set_cached_json
+from app.core.cache import get_cached_json, set_cached_json
 from app.services.bus import (
     get_arrivals,
     get_stations,
