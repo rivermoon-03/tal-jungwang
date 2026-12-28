@@ -60,9 +60,9 @@ async def _load_entries(db: AsyncSession, day: str) -> list[dict]:
 
 
 async def get_timetable(
-    db: AsyncSession, d: date, direction: str | None = None
+    db: AsyncSession, d: date, direction: str | None = None, day_type: str | None = None
 ) -> dict:
-    day = _subway_day_type(d)
+    day = day_type or _subway_day_type(d)
     entries = await _load_entries(db, day)
 
     groups: dict[str, list[dict]] = {

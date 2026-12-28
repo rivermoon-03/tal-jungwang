@@ -21,5 +21,6 @@
 | [0003](decisions/0003-schedule-periods.md) | 셔틀 시즌은 DB 날짜 범위로 정한다 |
 | [0004](decisions/0004-realtime-target-per-stop.md) | 버스 실시간 여부는 노선과 정류장 조합으로 정한다 |
 | [0005](decisions/0005-crowding-ratio.md) | 버스 혼잡도는 평균 대신 혼잡 비율로 표시한다 |
+| [0006](decisions/0006-stop-board-on-view.md) | 추가 정류장의 도착 정보는 볼 때만 조회한다 |
 
 다른 폴더의 문서: `frontend/DESIGN.md`(디자인 시스템, 재설계 중이라 비어 있음), `android/widget/README.md`(Android 위젯).

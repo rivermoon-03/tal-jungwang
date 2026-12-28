@@ -30,6 +30,7 @@
 | API 호출 | `frontend/src/hooks/useApi.js` 와 도메인별 hook |
 | 도착 시간 표시 규칙 | `frontend/src/utils/eta.js` |
 | service worker | `frontend/public/sw.js` |
+| 정류소 번호, 노선 길, 정류장 순서 | `backend/app/data/bus_network.json`, `frontend/src/data/routes/` (`scripts/export_bus_network.py` 가 만든다) |
 | 지표와 대시보드 | `infra/` |
 
 ## 데이터가 화면에 닿는 두 경로
@@ -42,7 +43,7 @@
 
 ## 지켜야 할 경계
 
-- 사용자 요청 처리 중에 GBIS 도착 정보를 직접 부르지 않는다. 일일 호출 한도가 있고 `gbis_quota.py` 가 남은 횟수를 감시한다.
+- 사용자 요청 처리 중에 GBIS 도착 정보를 직접 부르지 않는다. 일일 호출 한도가 있고 `gbis_quota.py` 가 남은 횟수를 감시한다. 수집하지 않는 정류장의 전광판만 예외이고 하루 상한이 있다. 근거는 [0006](decisions/0006-stop-board-on-view.md) 다.
 - 브라우저는 외부 교통 API 를 직접 부르지 않는다. 항상 `/api/v1` 을 거친다.
 - 스케줄러는 인스턴스 하나에서만 돈다. 다른 인스턴스와 로컬에서는 `DISABLE_SCHEDULER=1` 을 쓴다. 두 곳에서 돌면 이력이 중복된다.
 - 실시간 대상 판정은 `bus_realtime_targets` 하나만 본다. 근거는 [0004](decisions/0004-realtime-target-per-stop.md) 다.

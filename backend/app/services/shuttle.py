@@ -133,6 +133,63 @@ async def get_periods(db: AsyncSession, today: date) -> dict:
     return data
 
 
+# 지난 학기와 방학 시간표까지 보여준다. 같은 이름의 기간이 매년 돌아와 1년이면 한 바퀴다.
+_CALENDAR_PAST_DAYS = 365
+
+
+async def get_calendar(db: AsyncSession, today: date) -> dict:
+    """1년 안의 운행 기간과 요일별 전체 시간표. 기간을 바꿔 보는 화면이 한 번에 받는다."""
+    cache_key = f"shuttle:periods:calendar:{today.isoformat()}"
+    cached = await get_cached_json(cache_key)
+    if cached is not None:
+        return cached
+
+    periods = (
+        await db.execute(
+            select(SchedulePeriod)
+            .where(
+                SchedulePeriod.end_date >= today - timedelta(days=_CALENDAR_PAST_DAYS),
+                SchedulePeriod.start_date <= today + timedelta(days=_PERIODS_WINDOW_FUTURE_DAYS),
+            )
+            .order_by(SchedulePeriod.start_date.desc(), SchedulePeriod.priority.desc())
+        )
+    ).scalars().all()
+    entries = (
+        await db.execute(
+            select(ShuttleTimetableEntry, ShuttleRoute.direction)
+            .join(ShuttleRoute, ShuttleTimetableEntry.shuttle_route_id == ShuttleRoute.id)
+            .where(ShuttleTimetableEntry.schedule_period_id.in_([p.id for p in periods]))
+            .order_by(ShuttleTimetableEntry.departure_time)
+        )
+    ).all()
+    by_period: dict[int, list[dict]] = {}
+    for entry, direction in entries:
+        by_period.setdefault(entry.schedule_period_id, []).append({
+            "day_type": entry.day_type,
+            "direction": direction,
+            "depart_at": f"{entry.departure_time:%H:%M}",
+            "note": entry.note,
+        })
+    data = {
+        "today": today.isoformat(),
+        "day_type": get_day_type(today),
+        "periods": [
+            {
+                "id": p.id,
+                "period_type": p.period_type,
+                "name": p.name,
+                "start_date": p.start_date.isoformat(),
+                "end_date": p.end_date.isoformat(),
+                "priority": p.priority,
+                "entries": by_period.get(p.id, []),
+            }
+            for p in periods
+        ],
+    }
+    await set_cached_json(cache_key, data, ttl=_PERIOD_TTL if data["periods"] else _PERIOD_MISS_TTL)
+    return data
+
+
 async def invalidate_shuttle_cache() -> int:
     """셔틀 운행기간/시간표 Redis 캐시를 모두 무효화한다. 삭제 키 수 반환.
 

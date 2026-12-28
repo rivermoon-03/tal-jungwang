@@ -9,10 +9,11 @@ from app.core.limiter import limiter
 from app.schemas.common import ApiResponse
 from app.schemas.shuttle import (
     ShuttleNextResponse,
+    ShuttleCalendarResponse,
     ShuttlePeriodsResponse,
     ShuttleScheduleResponse,
 )
-from app.services.shuttle import get_next, get_periods, get_schedule, get_semester_schedule
+from app.services.shuttle import get_calendar, get_next, get_periods, get_schedule, get_semester_schedule
 
 KST = ZoneInfo("Asia/Seoul")
 
@@ -54,6 +55,15 @@ async def shuttle_periods(
     result = await get_periods(db, datetime.now(KST).date())
     response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=7200"
     return ApiResponse[ShuttlePeriodsResponse].ok(result)
+
+
+@router.get("/calendar")
+@limiter.limit("60/minute")
+async def shuttle_calendar(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+    """1년 안의 운행 기간과 요일별 전체 시간표."""
+    result = await get_calendar(db, datetime.now(KST).date())
+    response.headers["Cache-Control"] = "public, max-age=1800, stale-while-revalidate=43200"
+    return ApiResponse[ShuttleCalendarResponse].ok(result)
 
 
 @router.get("/semester-schedule")

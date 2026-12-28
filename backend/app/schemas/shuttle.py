@@ -44,3 +44,26 @@ class ShuttleNextResponse(BaseModel):
     note: str | None = None
     next_depart_at: str | None = None  # "HH:MM:SS" — 다음 다음 셔틀
     next_arrive_in_seconds: int | None = None
+
+
+class ShuttleCalendarEntry(BaseModel):
+    day_type: str
+    direction: int
+    depart_at: str
+    note: str | None = None
+
+
+class ShuttleCalendarPeriod(BaseModel):
+    id: int
+    period_type: str
+    name: str
+    start_date: str
+    end_date: str
+    priority: int
+    entries: list[ShuttleCalendarEntry]
+
+
+class ShuttleCalendarResponse(BaseModel):
+    today: str
+    day_type: str
+    periods: list[ShuttleCalendarPeriod]
