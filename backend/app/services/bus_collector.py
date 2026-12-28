@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from app.core.cache import get_redis
+from app.core.calendar import get_day_type
 from app.core.database import AsyncSessionLocal
 from app.models.bus import (
     BusArrivalHistory,
@@ -148,15 +149,6 @@ async def _is_route_due(redis, stop_id: int, route_id: int, route_number: str) -
         return False
     await redis.set(key, "1", ex=interval)
     return True
-
-
-def _day_type(dt: datetime) -> str:
-    wd = dt.weekday()
-    if wd < 5:
-        return "weekday"
-    if wd == 5:
-        return "saturday"
-    return "sunday"
 
 
 async def _load_realtime_stations(db) -> list[dict]:
@@ -347,7 +339,7 @@ async def poll_and_collect(on_demand: bool = False):
                             stop_id=target["stop_id"],
                             plate_no=plate,
                             arrived_at=now,
-                            day_type=_day_type(now),
+                            day_type=get_day_type(now.date()),
                             source="detected",
                         ))
                         arrived_route = gbis_id_to_route.get(prev.get("route_id"))
@@ -381,7 +373,7 @@ async def poll_and_collect(on_demand: bool = False):
                             stop_id=target["stop_id"],
                             plate_no=plate,
                             arrived_at=now,
-                            day_type=_day_type(now),
+                            day_type=get_day_type(now.date()),
                             source="estimated",
                         ))
                         set_pipe.set(f"bus:counted:{station_id}:{plate}", "1", ex=600)

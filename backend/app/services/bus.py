@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.cache import get_cached_json, get_redis, set_cached_json
+from app.core.calendar import get_day_type
 from app.models.bus import (
     BusCommuteContext,
     BusInformationSource,
@@ -47,15 +48,6 @@ def apply_safety_margin(raw_sec: int | None) -> int | None:
     raw_sec = int(raw_sec)
     margin = max(SAFETY_MIN_SEC, min(SAFETY_MAX_SEC, int(raw_sec * SAFETY_RATIO)))
     return max(0, raw_sec - margin)
-
-
-def _day_type(d: date) -> str:
-    wd = d.weekday()
-    if wd < 5:
-        return "weekday"
-    if wd == 5:
-        return "saturday"
-    return "sunday"
 
 
 async def _compute_avg_interval(
@@ -548,7 +540,7 @@ async def _routes_off_service(
             select(BusTimetableEntry.route_id, func.min(BusTimetableEntry.departure_time))
             .where(
                 BusTimetableEntry.route_id.in_(after_last),
-                BusTimetableEntry.day_type == _day_type(d + timedelta(days=1)),
+                BusTimetableEntry.day_type == get_day_type(d + timedelta(days=1)),
             )
             .group_by(BusTimetableEntry.route_id)
         )
@@ -577,7 +569,7 @@ async def get_arrivals(
     # 내부 PK로 이후 쿼리를 수행 (시간표 JOIN 등은 stop.id 기준)
     station_id = stop.id
 
-    day = _day_type(d)
+    day = get_day_type(d)
     # now_time은 KST 기준으로 넘어오며, DB departure_time도 KST 기준
     # timezone 없이 naive datetime끼리 비교 (둘 다 KST)
     now_dt = datetime.combine(d, now_time)
@@ -760,7 +752,7 @@ async def get_arrivals(
     exhausted_route_ids = timetable_route_ids - seen_timetable_routes - realtime_route_ids
     if exhausted_route_ids:
         tomorrow = d + timedelta(days=1)
-        tomorrow_day = _day_type(tomorrow)
+        tomorrow_day = get_day_type(tomorrow)
 
         stmt_tmr = (
             select(BusTimetableEntry, BusRoute)
@@ -927,7 +919,7 @@ async def get_timetable_by_route_number(
 
     if stop_id is not None and len(routes) > 1:
         # 여러 row 중 해당 stop에 실제 시간표 데이터가 있는 row를 우선 선택
-        day = day_type or _day_type(d)
+        day = day_type or get_day_type(d)
         for route in routes:
             check_stmt = (
                 select(BusTimetableEntry.id)
@@ -981,7 +973,7 @@ async def get_timetable(
 ) -> dict | None:
     # day_type 명시 시(요일 탭 선택 등) 날짜보다 우선 — 프론트가 평일에 토/일 탭을
     # 눌러도 해당 요일 시간표를 조회하도록 한다.
-    day = day_type or _day_type(d)
+    day = day_type or get_day_type(d)
     cache_key = f"bus:timetable:{route_id}:{day}:{stop_id if stop_id is not None else 'all'}"
     cached = await get_cached_json(cache_key)
     if cached is not None:

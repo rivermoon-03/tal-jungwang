@@ -39,10 +39,11 @@ async def warm_bus_timetables(db: AsyncSession) -> int:
 
     Returns: 적재한 캐시 키 수.
     """
-    from app.services.bus import _day_type, get_timetable
+    from app.core.calendar import get_day_type
+    from app.services.bus import get_timetable
 
     today = _kst_today()
-    day = _day_type(today)
+    day = get_day_type(today)
 
     # 오늘 day_type에 실제 시간표 entry가 있는 (route, stop) 조합만 추린다.
     stmt = (

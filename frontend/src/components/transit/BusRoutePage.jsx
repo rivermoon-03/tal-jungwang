@@ -11,6 +11,7 @@ import { Banner, Card, SectionLabel, Skeleton } from '../kit/bits'
 import { buildBusRows, seatsLabel } from './busRows'
 import { clockToMinutes, delayVerdict, historyDelta, minutesLabel, nearestTime, nowMinutes, stopsLabel, ARRIVING_LABEL } from './format'
 import { IMMINENT_LABEL, IMMINENT_THRESHOLD_SEC } from '../../utils/eta'
+import { todayKstDateString } from '../../utils/academicCalendar'
 
 export default function BusRoutePage({ route, stop, view, category }) {
   if (view === 'timetable') return <BusTimetable route={route} stop={stop} category={category} />
@@ -42,7 +43,7 @@ function BusRouteDetail({ route, stop }) {
   const [cur, nxt] = realtime
   // 시간표 출발(depart_at)로 대신 채운 항목은 실시간 노선으로 치지 않는다(기점 정류장의 3400 등).
   const isRealtimeRoute = mine.some((a) => a.arrival_type === 'realtime' && (a.arrive_in_seconds != null || !a.depart_at))
-  const timetable = useBusTimetableByRoute(route, { stopId: stop ?? undefined, scheduleType: todayType() })
+  const timetable = useBusTimetableByRoute(route, { stopId: stop ?? undefined, date: todayKstDateString() })
   const times = timetable.data?.times ?? []
   const lastTime = times[times.length - 1]
   // 실시간이 없고 시간표만 있는 노선(기점의 3400 등)은 버튼 없이 시간표를 바로 펼친다.
@@ -129,25 +130,25 @@ const DAY_TYPES = [
   { value: 'sunday', label: '일, 공휴일' },
 ]
 
-function todayType() {
-  const d = new Date().getDay()
-  return d === 0 ? 'sunday' : d === 6 ? 'saturday' : 'weekday'
-}
-
 function TimetableBody({ route, stop, category }) {
-  const [type, setType] = useState(todayType)
-  const { data, loading, error } = useBusTimetableByRoute(route, { stopId: stop ?? undefined, scheduleType: type, category: category ?? undefined })
+  const [picked, setPicked] = useState(null)
+  const scope = { stopId: stop ?? undefined, category: category ?? undefined }
+  const today = useBusTimetableByRoute(route, { ...scope, date: todayKstDateString() })
+  const other = useBusTimetableByRoute(picked ? route : null, { ...scope, scheduleType: picked })
+  const todayType = today.data?.schedule_type
+  const type = picked ?? todayType
+  const { data, loading, error } = picked ? other : today
   const times = data?.times ?? []
   return (
     <>
-      <Segmented className="mt-3" label="요일" options={DAY_TYPES} value={type} onChange={setType} />
+      <Segmented className="mt-3" label="요일" options={DAY_TYPES} value={type} onChange={setPicked} />
       <div className="mt-2">
         {loading && !data ? (
           <Skeleton className="mt-3 h-64" />
         ) : error ? (
           <Banner kind="error" title="시간표를 불러오지 못했어요" />
         ) : (
-          <HourRows times={times} nowMin={type === todayType() ? nowMinutes() : -1} lastRaw={times[times.length - 1]} />
+          <HourRows times={times} nowMin={type === todayType ? nowMinutes() : -1} lastRaw={times[times.length - 1]} />
         )}
       </div>
     </>
@@ -155,7 +156,7 @@ function TimetableBody({ route, stop, category }) {
 }
 
 function BusTimetable({ route, stop, category }) {
-  const { data } = useBusTimetableByRoute(route, { stopId: stop ?? undefined, scheduleType: todayType(), category: category ?? undefined })
+  const { data } = useBusTimetableByRoute(route, { stopId: stop ?? undefined, date: todayKstDateString(), category: category ?? undefined })
   return (
     <div className="mx-auto w-full max-w-[560px] pb-8">
       <PageHeader leading={<LineBadge route={route} />} title="시간표" sub={data?.stop_name ?? (data?.origin_stop_name ? `${data.origin_stop_name} 출발` : undefined)} fallback="/transit" />

@@ -10,6 +10,7 @@ import { Skeleton } from '../kit/bits'
 import StopSheet from './StopSheet'
 import { buildBusRows, destKey, destKeysOf } from './busRows'
 import { clockToMinutes, nowMinutes } from './format'
+import { todayKstDateString } from '../../utils/academicCalendar'
 
 export default function BusBoard() {
   const station = useAppStore((s) => s.selectedBusStation)
@@ -141,13 +142,8 @@ function ScheduleOnly({ conf }) {
   )
 }
 
-function todayScheduleType() {
-  const d = new Date().getDay()
-  return d === 0 ? 'sunday' : d === 6 ? 'saturday' : 'weekday'
-}
-
 function ScheduleRow({ route, display, category }) {
-  const { data, loading } = useBusTimetableByRoute(route, { category, scheduleType: todayScheduleType() })
+  const { data, loading } = useBusTimetableByRoute(route, { category, date: todayKstDateString() })
   const nowMin = nowMinutes()
   const next = (data?.times ?? []).find((x) => (clockToMinutes(x) ?? -1) >= nowMin)
   const wait = next ? clockToMinutes(next) - nowMin : null

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.calendar import get_day_type
 from app.core.database import get_db
 from app.core.limiter import limiter
 from app.models.bus import BusArrivalHistory, BusRoute, BusStop, BusStopRoute
@@ -527,8 +528,7 @@ async def bus_arrival_stats_lookup(
     now = datetime.now(KST)
     resolved_hour = hour if hour is not None else now.hour
     if day_type is None:
-        wd = now.weekday()
-        resolved_day = "weekday" if wd <= 4 else ("saturday" if wd == 5 else "sunday")
+        resolved_day = get_day_type(now.date())
     else:
         resolved_day = day_type
 
