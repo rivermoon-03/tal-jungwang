@@ -21,3 +21,7 @@ def _client_ip(request: Request) -> str:
 
 
 limiter = Limiter(key_func=_client_ip)
+
+# 화면이 켜질 때마다 부르는 조회의 한도. 학교 와이파이는 여러 학생이 IP 하나를 함께 쓴다.
+# 모두 Redis 캐시로 답하므로 요청이 늘어도 외부 API 호출은 늘지 않는다.
+SCREEN_LIMIT = "300/minute"

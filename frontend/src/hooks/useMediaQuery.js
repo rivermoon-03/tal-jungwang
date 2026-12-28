@@ -27,9 +27,9 @@ export default function useMediaQuery(query) {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
-// Tailwind md 브레이크포인트(≥ 768px) — PC 레이아웃 분기에 사용.
+// Tailwind md 브레이크포인트(≥ 1000px) — PC 레이아웃 분기에 사용.
 export function useIsDesktop() {
-  return useMediaQuery('(min-width: 768px)')
+  return useMediaQuery('(min-width: 1000px)')
 }
 
 // 360px 미만 좁은 폰(iPhone SE 1세대 등) 판정. 시간표 그리드/리스트가

@@ -29,6 +29,8 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      // 목록과 상세를 나란히 놓을 수 있는 너비. useIsDesktop 과 같아야 한다.
+      screens: { md: '1000px' },
       colors: {
         // ═══════════════════════════════════════════════════
         // 디자인 시스템 v1 semantic 토큰 (DESIGN.md §2, CSS 변수 단일 출처)
@@ -38,6 +40,7 @@ export default {
         'surface-2':    tok('--tj-surface-2'),
         'surface-3':    tok('--tj-surface-3'),
         'line':         tok('--tj-line'),
+        'line-soft':    tok('--tj-line-soft'),
         'line-strong':  tok('--tj-line-strong'),
         'ink':          tok('--tj-ink'),
         'ink-2':        tok('--tj-ink-2'),

@@ -36,7 +36,7 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 | 도메인 | Redis 키 | TTL | 배후 cron | 비율 | 판정 |
 |---|---|---|---|---|---|
 | bus(전광판, 나머지 정류장) | `bus:board:{station_id}` | 40s (`BOARD_TTL`) | 없음(볼 때만 조회, 하루 상한 있음) | - | OK. 값에 나이를 함께 저장해 응답할 때 뺀다 |
-| bus(전광판 시간표) | `bus:board_timetable:{stop}:{date}` | 3600s | 없음(DB 직접) | - | OK. 날짜가 키에 있다 |
+| bus(전광판 시간표) | `bus:board_timetable:v2:{stop}:{date}` | 3600s | 없음(DB 직접) | - | OK. 날짜가 키에 있다 |
 | bus(지난 도착 기록) | `bus:log:{route}:{ars}:{date}:{hour}` | 120s (`_LOG_TTL`) | 없음(DB 직접) | - | OK. 관측하지 않는 조합도 같은 시간 음성 캐싱한다 |
 | shuttle(전체 시간표) | `shuttle:periods:calendar:{date}` | 3600s | 없음(DB 직접) | - | OK. `shuttle:periods:*` 삭제에 함께 지워진다 |
 | weather(실황) | `weather:live` | 3600s | 60분(05~23시 매시, `weather_live_refresh`) | 1.0배 | OK |
@@ -109,7 +109,7 @@ cache-aside로 자가회복"이다. 이 저장소는 두 가지 다른 회복 �
 | `GET /api/v1/map/markers` | 3600s | 86400s | 표2 map 마커(TTL 24h) |
 | `GET /api/v1/dashboard` | 10s | 30s | 여러 도메인 합성(가장 짧은 실시간 기준) |
 | `GET /api/v1/recommend/transport` | 10s | 30s | 실시간 도착 기반 |
-| `GET /api/v1/traffic` | 동적(러시 60s / 평시 300s, `_traffic_ttl`) | max-age의 5배(동적) | cache-aside(`traffic:live`, TMAP 직접 호출) — Redis TTL이 HTTP max-age와 동일값(`_traffic_ttl`), 경계 clamp로 stale 방지 |
+| `GET /api/v1/traffic` | 동적(러시 180s, 평시 600s, `_traffic_ttl`) | max-age의 5배(동적) | cache-aside(`traffic:live`, TMAP 직접 호출) — Redis TTL이 HTTP max-age와 동일값(`_traffic_ttl`), 경계 clamp로 stale 방지 |
 | `GET /api/v1/traffic/flow` | 1800s | 9000s | cache-aside(`traffic:flow:{day_type}:{direction}`, TTL 1800s `_FLOW_CACHE_TTL`) — DB(`traffic_history`) 직접 집계 |
 
 ## 발견한 위반/주의 사항 요약

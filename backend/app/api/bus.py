@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import get_day_type
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.models.bus import BusArrivalHistory, BusRoute, BusStop, BusStopRoute
 from app.schemas.common import ApiResponse
 from app.schemas.bus import (
@@ -145,7 +145,7 @@ async def bus_arrivals(
 
 
 @router.get("/timetable-by-route/{route_number}")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def bus_timetable_by_route_number(
     request: Request,
     response: Response,

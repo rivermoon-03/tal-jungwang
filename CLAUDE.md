@@ -13,7 +13,7 @@
 | Redis TTL, cron 간격, Cache-Control 변경 | `docs/cache-lifetimes.md` |
 | 배포, 환경 변수, 운영 DB, 장애 대응 | `docs/runbook.md` |
 | "왜 이렇게 했지" 싶은 설계 | `docs/decisions/` |
-| UI, 색, 글자, 모션 | 재설계 중이라 `frontend/DESIGN.md` 는 비어 있다. 지금 값은 `frontend/src/index.css`, `frontend/tailwind.config.js` 에 있다 |
+| UI, 색, 글자, 모션 | `frontend/DESIGN.md`. 값은 `frontend/src/index.css`, `frontend/tailwind.config.js` 에 있다 |
 | Play Store, Android 위젯 | `docs/play-store.md`, `android/widget/README.md` |
 
 문서 전체 목록은 `docs/README.md` 에 있다. 문서와 코드가 다르면 코드가 맞다. 그때는 문서를 고친다.
@@ -27,7 +27,7 @@
 | cron 간격, Redis TTL, Cache-Control | `docs/cache-lifetimes.md` |
 | 라우터, 외부 API, 화면 경로, 계층 구조 | `docs/architecture.md` |
 | 환경 변수, 배포 방식, 운영 절차, 장애 대응법 | `docs/runbook.md`, `.env.example` |
-| 디자인 토큰, 공용 컴포넌트 규칙 | `frontend/DESIGN.md` (재설계가 확정된 뒤부터) |
+| 디자인 토큰, 공용 컴포넌트 규칙 | `frontend/DESIGN.md` |
 | 되돌리기 어려운 선택, 기존 결정의 변경 | `docs/decisions/` 에 새 파일 |
 | 재발할 수 있는 버그의 수정 | `docs/mistakes.md` |
 | 문서 추가, 이동, 삭제 | `docs/README.md` |
@@ -77,6 +77,7 @@ CI(`.github/workflows/ci.yml`) 는 프론트 테스트, 빌드, 린트와 백엔
 
 ## 도메인 용어
 
+- 정류소 번호: 정류장 표지판의 다섯 자리 번호. 화면과 주소(`/transit/stop/25701`)는 이 번호로 정류장을 가리킨다. GBIS station ID 와 다르다. 대응표는 `backend/app/data/bus_network.json` 에 있다.
 - category: 버스 노선 방향. `등교` 는 서울에서 학교, `하교` 는 학교에서 서울이다. `(route_number, category)` 가 UNIQUE 다.
 - day_type: `weekday`, `saturday`, `sunday`. 공휴일은 `sunday` 로 매핑한다.
 - direction(셔틀): `0` 등교, `1` 하교, `2` 제2캠 등교, `3` 제2캠 하교.

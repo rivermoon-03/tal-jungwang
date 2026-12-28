@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fbfdfc",
-  "theme_color": "#12a594",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "orientation": "portrait-primary",
   "lang": "ko",
   "dir": "ltr",
@@ -19,23 +19,23 @@
   ],
   "shortcuts": [
     {
-      "name": "등교 모드",
-      "short_name": "등교",
-      "description": "정왕역→학교 방향 도착 정보로 바로 열기",
-      "url": "/?commute=up",
+      "name": "정왕역 셔틀",
+      "short_name": "정왕역 셔틀",
+      "description": "본캠으로 가는 셔틀 시간표",
+      "url": "/transit/shuttle?dir=0",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "하교 모드",
-      "short_name": "하교",
-      "description": "학교→정왕역 방향 도착 정보로 바로 열기",
-      "url": "/?commute=down",
+      "name": "학교 앞 버스",
+      "short_name": "학교 앞 버스",
+      "description": "한국공학대학교 25701 도착 정보",
+      "url": "/transit/stop/25701",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "시간표",
-      "short_name": "시간표",
-      "url": "/schedule",
+      "name": "교통",
+      "short_name": "교통",
+      "url": "/transit",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

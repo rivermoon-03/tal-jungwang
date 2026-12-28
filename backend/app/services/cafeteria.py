@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 import openpyxl
 from pypdf import PdfReader
 
-from app.core.cache import get_cached_json, set_cached_json
+from app.core.cache import get_cached_json, mark_failed, recently_failed, set_cached_json
 from app.core.http_client import get_http_client
 
 logger = logging.getLogger(__name__)
@@ -368,6 +368,8 @@ async def get_menu(force_refresh: bool = False) -> dict | None:
         cached = await get_cached_json(CACHE_KEY)
         if cached:
             return cached
+        if await recently_failed(CACHE_KEY):
+            return None
 
     try:
         bookcode = await _fetch_bookcode()
@@ -379,6 +381,7 @@ async def get_menu(force_refresh: bool = False) -> dict | None:
     except Exception:
         logger.exception("학식 식단표 갱신 실패")
         # 실패 시에도 stale 캐시는 살려둠 (만약 있다면) — 아래 None은 cold start만
+        await mark_failed(CACHE_KEY)
         cached = await get_cached_json(CACHE_KEY)
         return cached
 

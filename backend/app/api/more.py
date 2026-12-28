@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.services.more import get_info, get_links, get_notices
 
@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/v1/more", tags=["more"])
 
 
 @router.get("/notices")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def notices(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     data = await get_notices(db)
     response.headers["Cache-Control"] = "public, max-age=120, stale-while-revalidate=600"

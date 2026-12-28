@@ -1,4 +1,4 @@
-import { normalizeMenuItems, isEmptyMenu, parseMealTimeRange } from '../cafeteria/mealMenu'
+import { isClosedMenu, isEmptyMenu, normalizeMenuItems, parseMealTimeRange } from '../cafeteria/mealMenu'
 import { clockToMinutes } from '../transit/format'
 
 export const MEAL_KINDS = ['조식', '중식', '석식']
@@ -32,7 +32,7 @@ export function pickMeal(section, kind, dayKey) {
   if (!meal) return null
   // PDF 식단은 "①코너 셀프라면" 처럼 코너 표기가 메뉴 앞에 붙어 온다. 화면에는 메뉴만 남긴다.
   const items = normalizeMenuItems(meal.by_day?.[dayKey]).map((s) => s.replace(/^[①-⑨]\s*코너\s*/, '')).filter(Boolean)
-  return { time: meal.time ?? null, items: isEmptyMenu(items) ? [] : items, closed: items.length === 1 && items[0] === '미운영' }
+  return { time: meal.time ?? null, items: isEmptyMenu(items) ? [] : items, closed: isClosedMenu(items) }
 }
 
 /** 운영 상태 칩. 오늘이 아니면 시간만 보여준다. */

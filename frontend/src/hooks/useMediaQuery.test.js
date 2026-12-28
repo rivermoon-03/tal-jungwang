@@ -49,14 +49,14 @@ describe('useMediaQuery', () => {
 
   it('matchMedia 미지원 환경(SSR 등)에서는 false를 반환한다', () => {
     delete window.matchMedia
-    const { result } = renderHook(() => useMediaQuery('(min-width: 768px)'))
+    const { result } = renderHook(() => useMediaQuery('(min-width: 1000px)'))
     expect(result.current).toBe(false)
   })
 })
 
 describe('useIsDesktop', () => {
-  it('min-width 768px 쿼리로 판정한다', () => {
-    stubMatchMedia({ '(min-width: 768px)': true })
+  it('min-width 1000px 쿼리로 판정한다', () => {
+    stubMatchMedia({ '(min-width: 1000px)': true })
     const { result } = renderHook(() => useIsDesktop())
     expect(result.current).toBe(true)
   })

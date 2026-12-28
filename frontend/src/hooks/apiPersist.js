@@ -4,6 +4,10 @@ const PREFIX = 'tj-api:'
 const MIN = 60_000
 
 const MAX_AGE = [
+  ['/bus/board/', 3 * MIN],
+  ['/shuttle/calendar', 12 * 60 * MIN],
+  ['/school/board-notices', 24 * 60 * MIN],
+  ['/more/notices', 24 * 60 * MIN],
   ['/bus/arrivals/', 3 * MIN],
   ['/subway/next', 3 * MIN],
   ['/subway/realtime', 2 * MIN],

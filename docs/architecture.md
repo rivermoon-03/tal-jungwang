@@ -25,10 +25,12 @@
 | 테이블 정의 | `scripts/schema.sql`, `backend/app/models/` |
 | 응답 형식 | `backend/app/schemas/` (공통 envelope 는 `common.py` 의 `ApiResponse`) |
 | 화면 라우팅 | `frontend/src/App.jsx` 의 `Page` (라우터 라이브러리 없음, 이동은 `frontend/src/lib/nav.js`) |
-| 홈, 교통, 학식 화면 | `frontend/src/components/home/`, `frontend/src/components/transit/`, `frontend/src/components/meal/` |
+| 화면별 컴포넌트 | `frontend/src/components/` 의 `home`, `transit`, `meal`, `notices`, `more` |
+| 지도 | `frontend/src/components/map/` (바탕 지도는 `useMap.js`, 근거는 [0007](decisions/0007-map-without-key.md)) |
+| 정류장과 장소 목록 | `frontend/src/data/stops.js` |
 | 공용 UI 부품 | `frontend/src/components/kit/` |
 | API 호출 | `frontend/src/hooks/useApi.js` 와 도메인별 hook |
-| 도착 시간 표시 규칙 | `frontend/src/utils/eta.js` |
+| 도착 시간 표시 규칙 | `frontend/src/components/transit/format.js`, `frontend/src/utils/eta.js` |
 | service worker | `frontend/public/sw.js` |
 | 정류소 번호, 노선 길, 정류장 순서 | `backend/app/data/bus_network.json`, `frontend/src/data/routes/` (`scripts/export_bus_network.py` 가 만든다) |
 | 지표와 대시보드 | `infra/` |

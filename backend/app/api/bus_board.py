@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.bus_board import BoardResponse, LiveResponse, LogResponse
 from app.schemas.common import ApiResponse
 from app.services.bus_board import get_board, get_live, get_log
@@ -13,7 +13,7 @@ ArsId = Path(pattern=r"^\d{5}$")
 
 
 @router.get("/board/{ars_id}")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def bus_board(request: Request, response: Response, ars_id: str = ArsId, db: AsyncSession = Depends(get_db)):
     """정류소 번호 하나의 노선별 도착과 이 정류장에서 출발하는 노선의 시간표."""
     data = await get_board(db, ars_id)
@@ -24,7 +24,7 @@ async def bus_board(request: Request, response: Response, ars_id: str = ArsId, d
 
 
 @router.get("/live/{route_no}")
-@limiter.limit("60/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def bus_live(request: Request, response: Response, route_no: str):
     """노선 위에서 운행 중인 버스의 정류장 순번."""
     data = await get_live(route_no)
@@ -35,7 +35,7 @@ async def bus_live(request: Request, response: Response, route_no: str):
 
 
 @router.get("/log/{route_no}/{ars_id}")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def bus_log(
     request: Request, response: Response, route_no: str, ars_id: str = ArsId, db: AsyncSession = Depends(get_db)
 ):

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import verify_token
 from app.core.cache import get_cached_json, get_or_fetch_with_lock, set_cached_json
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.schemas.traffic import (
     RoadTraffic,
@@ -23,8 +23,9 @@ from app.services.traffic_incidents import get_incidents
 
 _KST = ZoneInfo("Asia/Seoul")
 _TRAFFIC_LIVE_CACHE_KEY = "traffic:live"
-_TRAFFIC_RUSH_TTL = 60    # 출퇴근 시간대 1분
-_TRAFFIC_NORMAL_TTL = 300  # 평시 5분
+# 홈이 늘 이 값을 보므로 간격이 곧 TMAP 호출 수다. 두 방향을 함께 불러 하루 약 460회다.
+_TRAFFIC_RUSH_TTL = 180    # 출퇴근 시간대 3분
+_TRAFFIC_NORMAL_TTL = 600  # 평시 10분
 
 
 # 러시아워/평시 판정이 바뀌는 시각(KST, 24h). 07~10시, 16~19시가 러시아워.
@@ -172,13 +173,13 @@ async def _fetch_traffic_payload() -> dict:
 
 
 @router.get("")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def get_traffic(request: Request, response: Response):
     """주요 도로 실시간 교통 정보 조회.
 
     한국공학대 ↔ 정왕역 경로를 TMAP으로 탐색하고,
     경유하는 주요 도로별 소요시간·속도를 반환합니다.
-    출퇴근 시간대(07~09, 16~18) Redis 캐싱 60초, 평시 300초.
+    출퇴근 시간대(07~09, 16~18) Redis 캐싱 180초, 평시 600초.
     캐시 미스 시 single-flight 락으로 동시 요청의 TMAP 중복 호출을 방지한다.
     """
     ttl = _traffic_ttl()
@@ -276,7 +277,7 @@ _FLOW_CACHE_TTL = 1800  # 30분 — 곡선은 히스토리 누적 속도가 느�
 
 
 @router.get("/flow")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def traffic_flow(
     request: Request,
     response: Response,

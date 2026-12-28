@@ -20,8 +20,8 @@ vi.mock('../stores/useAppStore', () => {
 })
 
 // index.css 의 --tj-bg 라이트/다크 값. 여기가 바뀌면 useTheme 상수도 같이 바뀌어야 한다.
-const BG_LIGHT = '#fbfdfc'
-const BG_DARK = '#101211'
+const BG_LIGHT = '#ffffff'
+const BG_DARK = '#17181a'
 
 function themeColor() {
   return document.querySelector('meta[name="theme-color"]')?.getAttribute('content')

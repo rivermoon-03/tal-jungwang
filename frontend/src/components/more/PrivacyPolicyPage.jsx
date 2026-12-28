@@ -15,7 +15,7 @@
 import { ChevronLeft, ExternalLink } from 'lucide-react'
 import IconButton from '../ui/IconButton'
 
-const EFFECTIVE_DATE = '2026-07-27'
+const EFFECTIVE_DATE = '2026-12-29'
 
 // 서비스가 실제로 사용하는 외부 사업자와 각자의 방침 원문 링크.
 // 사업자를 추가·교체할 때는 이 배열만 갱신한다.
@@ -26,9 +26,9 @@ const THIRD_PARTIES = [
     href: 'https://policies.google.com/privacy',
   },
   {
-    name: '카카오',
-    role: '지도 표시 및 길찾기(Kakao Maps)',
-    href: 'https://www.kakao.com/policy/privacy',
+    name: 'OpenFreeMap',
+    role: '지도 표시. 지도를 볼 때 접속 IP 와 보는 위치의 지도 조각 요청이 전달됩니다',
+    href: 'https://openfreemap.org/privacy/',
   },
   {
     name: 'Vercel',

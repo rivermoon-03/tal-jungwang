@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Query, Request, Response
 
-from app.core.limiter import limiter
+from app.core.limiter import SCREEN_LIMIT, limiter
 from app.schemas.common import ApiResponse
 from app.schemas.weather import CurrentWeatherResponse, ForecastResponse
 from app.services.weather import get_current_weather, get_forecast
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/v1/weather", tags=["weather"])
 
 
 @router.get("/current")
-@limiter.limit("30/minute")
+@limiter.limit(SCREEN_LIMIT)
 async def weather_current(request: Request, response: Response):
     """현재 실황 + 오늘 예보 요약."""
     result = await get_current_weather()
