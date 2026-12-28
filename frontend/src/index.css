@@ -437,7 +437,7 @@ body {
 *::-webkit-scrollbar-button { display: none; }
 *::-webkit-scrollbar-corner { background: transparent; }
 
-/* v2 공용 모션. transform, opacity 만 쓰고 모션 최소화 설정에서는 끈다. */
+/* v2 공용 모션. 홈 시트의 높이를 빼면 transform, opacity 만 쓰고 모션 최소화 설정에서는 끈다. */
 @keyframes tj-blink { 0%, 60% { opacity: 1 } 61%, 100% { opacity: .3 } }
 .tj-blink { animation: tj-blink 1s steps(1) infinite; }
 @keyframes tj-sheet-up { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
@@ -453,9 +453,18 @@ body {
 .tj-page-pop { animation: tj-page-pop .24s var(--tj-ease-ios) backwards; }
 .tj-page-tab { animation: tj-page-tab .16s var(--tj-ease-ios) backwards; }
 .tj-slide-thumb { transition: transform .2s var(--tj-ease-ios); }
+/* 홈 시트. 높이는 --sheet(화면 높이의 %) 하나로 정한다. 지도 크기는 그대로 두고 시트가 덮는다.
+   움직일 때마다 지도를 다시 그리면 끊긴다. 지도는 덮인 높이의 1/4 만 올려 고른 정류장을 위쪽 버튼과
+   시트 사이에 두고, 출처 표시는 나머지까지 올려 시트 위에 남긴다. */
+.tj-home { container-type: size; }
+.tj-home-map { height: calc(52cqh + 12px); }
+.tj-home-sheet { height: calc(var(--sheet) * 1cqh); transition: height .28s var(--tj-ease-ios); }
+.tj-home .maplibregl-map { transform: translateY(calc((48 - var(--sheet)) * .25cqh)); transition: transform .28s var(--tj-ease-ios); }
+.tj-home .maplibregl-ctrl-bottom-right { transform: translateY(calc((48 - var(--sheet)) * .75cqh)); transition: transform .28s var(--tj-ease-ios); }
+.tj-home[data-dragging] :is(.tj-home-sheet, .maplibregl-map, .maplibregl-ctrl-bottom-right) { transition: none; }
 /* 긴 시간표는 화면 밖 줄의 레이아웃, 페인트를 미룬다. */
 .tj-cv-auto > * { content-visibility: auto; contain-intrinsic-size: auto 48px; }
 @media (prefers-reduced-motion: reduce) {
   .tj-blink, .tj-sheet-up, .tj-page-push, .tj-page-pop, .tj-page-tab { animation: none; }
-  .tj-slide-thumb { transition: none; }
+  .tj-slide-thumb, .tj-home-sheet, .tj-home .maplibregl-map, .tj-home .maplibregl-ctrl-bottom-right { transition: none; }
 }

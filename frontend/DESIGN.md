@@ -43,6 +43,7 @@
 - 모바일은 화면 끝까지 닿는 흰 면을 회색 틈으로 나눈다. PC 는 같은 면을 그리드에 놓는다. `components/kit/layout.jsx` 의 `Section`, `PageBody`, `Column` 을 쓴다.
 - 누르는 것은 높이 40px 이상으로 한다. 시간표의 시각만 32px 다.
 - 지도가 있는 화면은 `absolute inset-0` 으로 남은 높이를 채운다.
+- 홈 시트는 두 높이 사이를 오간다. 손잡이와 정류장 이름 줄을 끌거나 손잡이를 누른다. 끄는 동안 지도를 다시 그리지 않는다. 규칙은 `components/home/useSheetDrag.js` 에 있다.
 
 ## 시간 표시
 
