@@ -10,6 +10,7 @@ services:
       - ./scripts/prod_migration_20260802_summer_vacation_shuttle.sql:/docker-entrypoint-initdb.d/02_summer_vacation_shuttle.sql
       # 2학기 셔틀 시드 - 9/1 개강 이후 운행 기간이 비면 시간표가 통째로 안 뜬다
       - ./scripts/prod_migration_20260901_fall_semester_shuttle.sql:/docker-entrypoint-initdb.d/03_fall_semester_shuttle.sql
+      - ./scripts/prod_migration_20261228_winter_vacation_shuttle.sql:/docker-entrypoint-initdb.d/04_winter_vacation_shuttle.sql
     ports:
       - "127.0.0.1:5432:5432"   # 로컬 전용
     healthcheck:
