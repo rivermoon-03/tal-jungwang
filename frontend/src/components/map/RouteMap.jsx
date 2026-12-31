@@ -27,8 +27,8 @@ export default function RouteMap({ routeNo, route, dir, seq, buses, focus, class
     const [a, b] = [route.path[dir], route.path[1 - dir]]
     return [
       { path: b, color, width: 4, opacity: 0.35 },
-      { path: a, color: '#ffffff', width: 9 },
-      { path: a, color, width: 6 },
+      { path: a, color: '#ffffff', width: 13 },
+      { path: a, color, width: 10, arrows: true },
     ]
   }, [route, dir, color])
   useLines(map, styleKey, lines)

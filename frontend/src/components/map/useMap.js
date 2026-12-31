@@ -118,15 +118,34 @@ export function useMarkers(map, items) {
   }, [map, items])
 }
 
-/** 선 목록. lines: [{ path: [[위도, 경도]], color, width, opacity }], 뒤에 있을수록 위에 그린다. */
+const ARROW = 'tj-arrow'
+
+/** 오른쪽을 보는 흰 꺾쇠. 지도가 선의 진행 방향에 맞춰 돌린다. */
+function addArrowImage(map) {
+  if (map.hasImage(ARROW)) return
+  const size = 32
+  const ctx = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d')
+  Object.assign(ctx, { strokeStyle: '#ffffff', lineWidth: 6, lineCap: 'round', lineJoin: 'round' })
+  ctx.moveTo(11, 6)
+  ctx.lineTo(21, 16)
+  ctx.lineTo(11, 26)
+  ctx.stroke()
+  map.addImage(ARROW, ctx.getImageData(0, 0, size, size), { pixelRatio: 3 })
+}
+
+/** 선 목록. lines: [{ path: [[위도, 경도]], color, width, opacity, arrows }], 뒤에 있을수록 위에 그린다. arrows 면 path 순서대로 꺾쇠를 넣는다. */
 export function useLines(map, styleKey, lines) {
   useEffect(() => {
     if (!map || !styleKey) return undefined
-    const ids = lines.map(({ path, color, width, opacity = 1 }, i) => {
+    const ids = lines.flatMap(({ path, color, width, opacity = 1, arrows }, i) => {
       const id = `tj-line-${i}`
       map.addSource(id, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path.map(([la, ln]) => [ln, la]) } } })
       map.addLayer({ id, type: 'line', source: id, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': color, 'line-width': width, 'line-opacity': opacity } })
-      return id
+      if (!arrows) return [id]
+      addArrowImage(map)
+      const arrowId = `${id}-arrow`
+      map.addLayer({ id: arrowId, type: 'symbol', source: id, layout: { 'symbol-placement': 'line', 'symbol-spacing': 48, 'icon-image': ARROW, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-padding': 0 } })
+      return [arrowId, id]
     })
     return () => {
       // 바탕 지도를 바꾸는 중이면 선은 이미 함께 지워졌다.
